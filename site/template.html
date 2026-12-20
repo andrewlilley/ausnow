@@ -128,18 +128,24 @@
     expenditure partials at all, so it is set to zero.
   </p>
   <p class="note">
-    <b>Offsetting errors in public and household spending.</b> Before public demand was
-    taken from GFS, its errors offset the household-consumption miss: since 2023 the two
-    correlated at −0.64. Making public demand exact therefore made the expenditure read
-    look worse on paper, not better. A likely cause is classification: services funded
-    by government but paid by households (the NDIS is the largest) appear in card-based
-    household spending, but the national accounts record them as government consumption.
-    So the household spending indicator overstates consumption when public consumption is
-    strong. This is a working hypothesis, not yet tested.
+    <b>Offsetting errors between public and private investment.</b> Before public demand
+    was taken from GFS, its errors offset misses elsewhere: since 2023 the two correlated
+    at −0.64, so making public demand exact made the expenditure read look worse on paper.
+    The offset sits mainly in business investment (its error correlates +0.67 with public
+    demand). The likely cause is sales of existing assets between business and government:
+    they raise one sector's investment and lower the other's by the same amount, and no
+    capex or construction survey sees them. Public investment from GFS now enters the
+    business-investment bridge on the eve of release, with a negative coefficient (about
+    −0.2). An earlier idea, that government-funded services such as the NDIS inflate
+    card-based household spending, was not supported: public consumption has the wrong
+    sign in the household-consumption bridge.
   </p>
   <p class="note">
-    <b>Inventories.</b> Most of the inventory miss is private non-farm and farm stocks.
-    Farm inventories have no ABS partial; public authorities' inventories are small.
+    <b>Inventories.</b> Business Indicators explains about half the variance of the
+    national-accounts inventory contribution; splitting it by industry does worse out of
+    sample. Farm stocks, which have no ABS partial, make up much of the rest. Stockbuilding
+    tends to reverse the next quarter, but a term for that did not survive the real-time
+    backtest, so it is not used.
   </p>
 
   <footer>

@@ -182,6 +182,8 @@ build_qframe <- function(data, target_q) {
   # --- quarterly partial regressors (AR-filled at quarterly level) ---
   add("x_constr_bldg", q_growth_filled("constr_bldg"))
   add("x_constr_eng",  q_growth_filled("constr_eng"))
+  add("x_constr_eng_priv",  q_growth_filled("constr_eng_priv"))
+  add("x_constr_bldg_priv", q_growth_filled("constr_bldg_priv"))
   add("x_capex",       q_growth_filled("capex_tot"))
   add("x_capex_eqp",   q_growth_filled("capex_eqp"))
   add("x_bop_cred",    q_growth_filled("bop_credits"))
@@ -232,7 +234,17 @@ build_qframe <- function(data, target_q) {
   }
 
   qf <- Reduce(function(a, b) merge(a, b, by = "quarter", all = TRUE), frames)
-  qf[order(qf$quarter), ]
+  qf <- qf[order(qf$quarter), ]
+  # GFS Table 15 equals the national-accounts public aggregates (D26) but each
+  # release holds only 13 quarters: splice published national-accounts growth in
+  # behind it so bridges that use it have full history. For an unpublished
+  # target quarter only the GFS value can be present.
+  for (pr in list(c("x_gfs_cons", "g_pubcons"), c("x_gfs_inv", "g_pubinv"))) {
+    if (!pr[2] %in% names(qf)) next
+    if (!pr[1] %in% names(qf)) qf[[pr[1]]] <- NA_real_
+    qf[[pr[1]]] <- ifelse(is.na(qf[[pr[1]]]), qf[[pr[2]]], qf[[pr[1]]])
+  }
+  qf
 }
 
 # ---- labour read -----------------------------------------------------------
@@ -298,11 +310,16 @@ BRIDGES <- list(
   hfce        = list(y = "g_hfce",    x = c("x_mhsi_real", "x_nab_cond")),
   dwell       = list(y = "g_dwell",   x = c("x_approvals_l1", "x_constr_bldg")),
   otc         = list(y = "g_otc",     x = character(0)),
-  businv      = list(y = "g_businv",  x = c("x_capex", "x_constr_eng", "x_nab_capu")),
+  # x_gfs_inv: second-hand asset transfers between business and government move
+  # business and public investment in opposite directions (D27); enters on
+  # release eve, when GFS is published
+  businv      = list(y = "g_businv",  x = c("x_capex", "x_constr_eng", "x_nab_capu", "x_gfs_inv")),
   pubcons     = list(y = "g_pubcons", x = character(0), direct = "x_gfs_cons"),
   pubinv      = list(y = "g_pubinv",  x = character(0), direct = "x_gfs_inv"),
   exports     = list(y = "g_exports", x = c("x_bop_cred", "x_trade_cred")),
   imports     = list(y = "g_imports", x = c("x_bop_deb", "x_trade_deb")),
+  # (a lagged-contribution term fitted well in-sample but worsened the real-time
+  # backtest; see DECISIONS.md D27)
   inventories = list(y = "inv_c",     x = c("x_busind_inv")),
   discrepancy = list(y = "disc_c",    x = character(0))
 )
@@ -367,6 +384,7 @@ expenditure_read <- function(data, target_q, qf = NULL) {
   if (is.null(qf)) qf <- build_qframe(data, target_q)
   if (!"x_approvals" %in% names(qf)) qf$x_approvals <- NA_real_
   qf$x_approvals_l1 <- c(NA, qf$x_approvals[-nrow(qf)])
+  qf$inv_c_l1 <- if ("inv_c" %in% names(qf)) c(NA, qf$inv_c[-nrow(qf)]) else NA_real_
 
   # weights: average CVM share of GDP over the last 4 published quarters
   wt <- function(level_key, negate = FALSE) {

@@ -103,18 +103,27 @@ national-accounts figures). The remaining error is household consumption,
 inventories and the statistical discrepancy. The discrepancy (headline GDP less
 GDP(E)) is invisible to expenditure partials and is set to zero (DECISIONS.md D26).
 
-**Offsetting public and household errors.** While public demand ran on an AR
-fallback, its errors offset the household-consumption miss: since 2023 they
-correlated at −0.64. Making public demand exact raised the read's release-eve RMSE
-from 0.34 to 0.50 pp. A likely cause is classification: government-funded services
-paid by households (the NDIS is the largest) show up in card-based household
-spending (MHSI) but are recorded as government consumption in the national
-accounts, so MHSI overstates consumption when public consumption is strong. A
-working hypothesis, not yet tested: the natural test is GFS public consumption as a
-negative regressor in the household-consumption bridge on release eve.
+**Offsetting public and private errors.** While public demand ran on an AR
+fallback, its errors offset misses elsewhere: since 2023 they correlated at −0.64,
+so making public demand exact raised the read's release-eve RMSE from 0.34 to 0.50
+pp. The offset sits mainly in business investment, whose release-eve error
+correlates +0.67 with public demand. The likely cause is second-hand asset sales
+between business and government, which move the two sectors' investment in
+opposite directions and are invisible to capex and construction surveys. In the
+business-investment bridge, public investment enters at −0.20 (t = −2.6; R² 0.64 →
+0.70, 2015+ ex 2020–21); it is now included and, as GFS arrives the day before GDP,
+enters on release eve only. Using private-sector-only engineering and building
+construction made no difference. The NDIS hypothesis (government-funded services in
+card spending inflating household consumption) was rejected: public consumption
+enters the household-consumption bridge with a positive, insignificant coefficient.
 
-**Inventories.** Most of the inventory miss is private non-farm and farm stocks.
-Farm inventories have no ABS partial; public authorities' inventories are small.
+**Inventories.** Business Indicators total inventories (SA, CVM) explains about
+half the variance of the national-accounts inventory contribution (R² 0.51,
+leave-one-out RMSE 0.29 pp against an SD of 0.40). Industry splits do worse out of
+sample (0.37–0.39); imports add nothing. Last quarter's contribution enters at −0.37
+in-sample (leave-one-out RMSE 0.26), but in the real-time backtest it made the read
+worse, so it is not used. Farm stocks have no ABS partial; the national accounts'
+sector split of inventories is only published unadjusted.
 
 ## Release attribution
 

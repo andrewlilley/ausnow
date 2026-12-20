@@ -211,3 +211,14 @@ remaining release-eve error is HFCE (MHSI coverage), inventories and the
 discrepancy. Backtest history for GFS uses the national-accounts series it
 equals. Reversible: yes. **MEDIUM**
 
+**D27. Public investment in the business-investment bridge; NDIS hypothesis rejected;
+no inventories lag.** The −0.64 offset found in D26 sits in business investment
+(release-eve error corr +0.67 with public demand since 2023), consistent with
+second-hand asset sales between business and government. GFS public investment
+(spliced onto the identical national-accounts history) now enters the businv
+bridge, coefficient ≈ −0.2; release-eve businv RMS error 0.147 → 0.132 pp, read
+0.505 → 0.494. Public consumption in the HFCE bridge had the wrong sign for the
+NDIS story and was not added. Private-only construction series made no difference.
+A lagged inventories term improved leave-one-out fit (0.29 → 0.26) but worsened the
+real-time backtest (inventories 0.240 → 0.257), so it was reverted. Reversible: yes. **LOW**
+

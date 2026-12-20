@@ -131,6 +131,8 @@ SERIES <- list(
   approvals_tot  = list(key = "approvals", id = "A422070J"),
   constr_bldg    = list(key = "construction", id = "A405136V"),
   constr_eng     = list(key = "construction", id = "A405154X"),
+  constr_eng_priv  = list(key = "construction", id = "A405114F"),  # private sector only
+  constr_bldg_priv = list(key = "construction", id = "A405112A"),
   capex_tot      = list(key = "capex", id = "A124797537K"),
   capex_eqp      = list(key = "capex", id = "A124797536J"),
   busind_inv     = list(key = "busind", id = "A3538852F"),
