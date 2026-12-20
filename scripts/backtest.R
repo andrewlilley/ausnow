@@ -49,7 +49,7 @@ for (tq in quarters) {
     expr <- tryCatch(expenditure_read(dat, tq), error = function(e) NULL)
     rba <- tryCatch(rba_read(dat, tq), error = function(e) NULL)
     pub <- q_growth(get_series(dat, "gdp_cvm"))
-    pub <- pub[!pub$quarter %in% EST_EXCLUDE_Q, ]
+    pub <- pub[in_est_sample(pub$quarter), ]
     ar1 <- if (nrow(pub) > 12) {
       steps <- quarter_diff(tq, utils::tail(pub$quarter, 1))
       utils::tail(ar1_forecast(pub$g, max(1, steps)), 1)

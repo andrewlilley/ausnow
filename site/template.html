@@ -198,9 +198,9 @@ E("stamp").textContent = "Last updated " + DATA.generated + " · latest ABS prin
         fmt(e.blend[li] - e.band[li], true) + "% to " + fmt(e.blend[li] + e.band[li], true) + "% q/q. "
       : "";
     E("evoNote").textContent = ci + (anyRec
-      ? "Dotted segment and hollow diamonds: runs reconstructed after the fact (16 Nov – 18 Dec 2026, " +
-        "when the live job was silently failing). Each day replays the data published by then, using today's " +
-        "vintage with no later revisions; employment uses the real Labour Force vintages."
+      ? "Dotted segment and hollow diamonds: runs reconstructed after the fact with the current models. " +
+        "Each day replays the data published by then (today's vintage cut back by publication date, no later " +
+        "revisions undone). Q4 2026 was fully replayed on 21 Dec 2026 after the model changes in DECISIONS.md D22–D25."
       : "");
     const series = [
       { name: "Labour read", type: "line", data: e.dates.map((d, i) => [d, e.labour[i]]),

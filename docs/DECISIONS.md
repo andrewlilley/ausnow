@@ -179,3 +179,17 @@ Weights ≈ labour 0.3 / expenditure 0.1–0.2 / RBA 0.5–0.57. Caveat: SMP vin
 before Aug 2025 come from readrba's bundle; later ones were transcribed from the
 RBA forecast tables. Reversible: yes. **MEDIUM**
 
+**D25. Estimation sample 2015Q1–latest ex 2020–21; Q4 2026 replayed.** Andrew's
+call: every estimation window (bridges, labour regression, bias term, AR fills,
+benchmarks) now starts at 2015Q1 (`EST_START_Q`), still excluding 2020–21. The
+labour intercept falls from 0.52 to 0.46 (the 2010–14 mining-boom years had pulled
+it up). Backtest on 2022+ targets: blend 0.18–0.22 pp (from 0.19–0.24); labour read
+0.24–0.29; weights ≈ labour 0.35–0.40 / expenditure 0.12–0.18 / RBA 0.45–0.51.
+Because the models changed so much mid-quarter, every 2026Q4 row in
+nowcast_history.csv and release_impacts.csv was deleted and rebuilt by
+`scripts/replay_quarter.R`: each weekday 1 Oct – 21 Dec replays the 21 Dec vintage
+cut back with `truncate_asof()` (the backtest's publication-lag rules, not actual
+release dates, so a release can land a few days early or late), and rows are flagged
+reconstructed except the live 21 Dec run. The Q4 path now runs 0.47 → 0.43, against
+0.84 → 0.07 under the old models. Reversible: yes. **MEDIUM**
+

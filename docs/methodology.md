@@ -22,7 +22,7 @@ g_GDP = a + b × g_hours (+ cyclical adjustment)
   aggregated to a quarterly average. Missing months of the target quarter are filled
   with an AR(1) on m/m log growth; the site reports how many months are actually
   observed (0 observed months ⇒ the estimate is badged *model-only*).
-- **a, b**: OLS over the last 60 published quarters, excluding 2020–21. Since 2022, b
+- **a, b**: OLS over published quarters from 2015Q1, excluding 2020–21. Since 2022, b
   has been small (≈0.05–0.2): hours carry little quarterly signal for GDP, so the
   labour read sits close to trend growth. The 1:1 mapping used before Dec 2026 passed
   all of the hours noise into the read (DECISIONS.md D22).
@@ -64,7 +64,7 @@ average chain-volume share of GDP over the last four published quarters (imports
 negative); inventories and the statistical discrepancy enter directly as
 contributions. Because chain-volume components do not add exactly, a bias-correction
 constant (the mean bottom-up error over the last 12 published quarters, excluding
-2020–21) is added. All bridges are estimated over up to 60 quarters, excluding
+2020–21) is added. All bridges are estimated on quarters from 2015Q1, excluding
 2020Q1–2021Q4.
 
 ### Read 3 — the RBA read (forecast anchor)

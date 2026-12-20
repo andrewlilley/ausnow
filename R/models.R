@@ -138,7 +138,7 @@ build_qframe <- function(data, target_q) {
       last_q <- qg$quarter[nrow(qg)]
       while (last_q < target_q) {
         last_q <- shift_quarter(last_q, 1)
-        qg <- rbind(qg, data.frame(quarter = last_q, g = ar1_forecast(qg$g[!qg$quarter %in% EST_EXCLUDE_Q], 1)))
+        qg <- rbind(qg, data.frame(quarter = last_q, g = ar1_forecast(qg$g[in_est_sample(qg$quarter)], 1)))
       }
     }
     qg
@@ -196,7 +196,7 @@ build_qframe <- function(data, target_q) {
       lq <- xinv$quarter[nrow(xinv)]
       while (lq < target_q) {
         lq <- shift_quarter(lq, 1)
-        xinv <- rbind(xinv, data.frame(quarter = lq, g = ar1_forecast(xinv$g[!xinv$quarter %in% EST_EXCLUDE_Q], 1)))
+        xinv <- rbind(xinv, data.frame(quarter = lq, g = ar1_forecast(xinv$g[in_est_sample(xinv$quarter)], 1)))
       }
     }
     add("x_busind_inv", xinv)
@@ -245,7 +245,7 @@ labour_read <- function(data, target_q) {
   names(hq) <- c("quarter", "g_h")
   joint <- merge(stats::setNames(gdp_g, c("quarter", "g_gdp")), hq, by = "quarter")
   joint <- joint[order(joint$quarter), ]
-  joint <- joint[!joint$quarter %in% EST_EXCLUDE_Q & stats::complete.cases(joint), ]
+  joint <- joint[in_est_sample(joint$quarter) & stats::complete.cases(joint), ]
   joint <- utils::tail(joint, MAX_WINDOW_Q)
   fit <- stats::lm(g_gdp ~ g_h, joint)
   a <- stats::coef(fit)[[1]]; b <- stats::coef(fit)[[2]]
@@ -305,7 +305,7 @@ bridge_predict <- function(qf, spec, target_q, last_published_q) {
   y <- spec$y
   if (!y %in% names(qf)) return(list(pred = 0, method = "none", n = 0))
   est <- qf[qf$quarter <= last_published_q & !is.na(qf[[y]]) &
-              !qf$quarter %in% EST_EXCLUDE_Q, , drop = FALSE]
+              in_est_sample(qf$quarter), , drop = FALSE]
   est <- utils::tail(est, MAX_WINDOW_Q)
   xs <- intersect(spec$x, names(qf))
   xs <- xs[vapply(xs, function(v) {
@@ -384,7 +384,7 @@ bottomup_bias <- function(qf, data, last_pub, nq = 12) {
   need <- c("g_gdp", "g_hfce", "g_dwell", "g_otc", "g_businv", "g_pubcons",
             "g_pubinv", "g_exports", "g_imports", "inv_c", "disc_c")
   if (!all(need %in% names(qf))) return(0)
-  est <- qf[qf$quarter <= last_pub & !qf$quarter %in% EST_EXCLUDE_Q, need]
+  est <- qf[qf$quarter <= last_pub & in_est_sample(qf$quarter), need]
   est <- utils::tail(est[stats::complete.cases(est), ], nq)
   if (nrow(est) < 4) return(0)
   gdpq <- stats::setNames(gdp$value, quarter_label(gdp$date))
