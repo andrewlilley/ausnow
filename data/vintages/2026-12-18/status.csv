@@ -1,0 +1,16 @@
+"key","ok","stale","note","latest"
+"approvals",TRUE,FALSE,"reconstructed by scripts/backfill_gap.R (DECISIONS.md D21)",2026-10-01
+"bop",TRUE,FALSE,"reconstructed by scripts/backfill_gap.R (DECISIONS.md D21)",2026-09-01
+"busind",TRUE,FALSE,"reconstructed by scripts/backfill_gap.R (DECISIONS.md D21)",2026-09-01
+"capex",TRUE,FALSE,"reconstructed by scripts/backfill_gap.R (DECISIONS.md D21)",2026-09-01
+"construction",TRUE,FALSE,"reconstructed by scripts/backfill_gap.R (DECISIONS.md D21)",2026-09-01
+"cpi",TRUE,FALSE,"reconstructed by scripts/backfill_gap.R (DECISIONS.md D21)",2026-10-01
+"cpi_old",TRUE,FALSE,"reconstructed by scripts/backfill_gap.R (DECISIONS.md D21)",2025-09-01
+"gfs",TRUE,FALSE,"reconstructed by scripts/backfill_gap.R (DECISIONS.md D21)",2026-07-01
+"hours",TRUE,FALSE,"reconstructed by scripts/backfill_gap.R (DECISIONS.md D21)",2026-11-01
+"lfs",TRUE,FALSE,"reconstructed by scripts/backfill_gap.R (DECISIONS.md D21)",2026-11-01
+"mhsi",TRUE,FALSE,"reconstructed by scripts/backfill_gap.R (DECISIONS.md D21)",2026-10-01
+"natacc",TRUE,FALSE,"reconstructed by scripts/backfill_gap.R (DECISIONS.md D21)",2026-09-01
+"rba_credit",TRUE,FALSE,"reconstructed by scripts/backfill_gap.R (DECISIONS.md D21)",2026-10-31
+"trade",TRUE,FALSE,"reconstructed by scripts/backfill_gap.R (DECISIONS.md D21)",2026-10-01
+"vacancies",TRUE,FALSE,"reconstructed by scripts/backfill_gap.R (DECISIONS.md D21)",2026-08-15

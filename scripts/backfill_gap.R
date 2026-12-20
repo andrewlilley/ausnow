@@ -138,6 +138,14 @@ for (i in seq_along(days)) {
   prev <- cur
 }
 
+# Persist the last reconstructed state as the 18 Dec vintage, so any rerun dated
+# 21 Dec diffs against it instead of the 5 Nov vintage (load_prev_vintage takes
+# the latest snapshot strictly before the run date).
+prev$status <- data.frame(key = names(prev$data), ok = TRUE, stale = FALSE,
+                          note = "reconstructed by scripts/backfill_gap.R (DECISIONS.md D21)",
+                          latest = as.Date(vapply(prev$data, function(df) format(max(df$date)), "")))
+save_vintage(prev, GAP_TO)
+
 # ---- re-attribute the live 21 Dec run against the reconstructed state ------
 imps <- utils::read.csv(PATHS$impacts, colClasses = "character")
 imps <- imps[imps$run_date != format(LIVE_RUN), , drop = FALSE]
