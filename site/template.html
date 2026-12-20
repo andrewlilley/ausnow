@@ -151,6 +151,17 @@
     tends to reverse the next quarter, but a term for that did not survive the real-time
     backtest, so it is not used.
   </p>
+  <p class="note">
+    <b>Why there is no income read.</b> Headline GDP is the average of the expenditure,
+    production and income measures, so a GDP(I) nowcast was tested too. It would be nominal
+    income (wages, profits, mixed income, taxes less subsidies) deflated by the GDP deflator,
+    which reproduces published GDP(I) growth to within about 0.05 pp. But even with every
+    partial known exactly, it misses headline GDP by about 0.67 pp a quarter: corporate profits
+    and taxes less subsidies are volatile, and the deflator adds error of its own. Meanwhile
+    the average of GDP(E) and GDP(P) alone has been within about 0.06 pp of headline GDP since
+    2022. Adding an income read that noisy would make the nowcast worse, not better, so it is
+    parked.
+  </p>
 
   <footer>
     Source data: Australian Bureau of Statistics (ABS), Reserve Bank of Australia, NAB.

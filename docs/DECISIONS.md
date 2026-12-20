@@ -253,3 +253,12 @@ D28 alone), earlier horizons 0.20–0.23 (vs 0.20–0.22). Reversible: yes. **ME
 (`WEIGHT_CAP`), mirroring the 20% floor. It binds only on the RBA read early in
 the cycle (previously up to ~48%).
 
+**D32. Income read (GDP(I)) parked.** Tested and not built into the nowcast. Volume
+GDP(I) = nominal GDP(I) / GDP deflator (reproduces published growth to ~0.05 pp).
+Upper-bound in-sample error with all partials known: 0.67 pp RMS vs headline (0.76
+since 2022), against 0.36 pp SD for GDP(I)'s deviation from mean(GDP(E), GDP(P)).
+mean(E, P) alone is within 0.06 pp of headline since 2022; adding the income
+nowcast worsens it to 0.27. Details and the partials tested in methodology.md.
+Revisit only if the profits (inventory valuation) and taxes-less-subsidies (GFS
+subsidies) partials can be fixed. Andrew's call to park. **LOW**
+

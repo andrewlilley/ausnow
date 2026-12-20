@@ -139,6 +139,32 @@ in-sample (leave-one-out RMSE 0.26), but in the real-time backtest it made the r
 worse, so it is not used. Farm stocks have no ABS partial; the national accounts'
 sector split of inventories is only published unadjusted.
 
+## Why there is no income read (GDP(I))
+
+Headline GDP is the simple average of GDP(E), GDP(P) and GDP(I) in chain volume
+terms. Volume GDP(I) is nominal income deflated by the GDP deflator: deflating
+nominal GDP(I) reproduces published volume GDP(I) growth to within about 0.05 pp.
+
+Partials tested (2015Q1+ ex 2020–21, q/q growth):
+
+| Income component (share of GDP) | Partial | Corr | Residual |
+|---|---|---|---|
+| Compensation of employees (49%) | Business Indicators wages | 0.90 | 0.28% |
+| Private non-financial corporations GOS (19%) | BI company gross operating profits | 0.82 | 2.7% |
+| Gross mixed income (7%) | BI unincorporated gross operating profits | 0.53 | 2.6% |
+| Taxes less subsidies on production and imports (9%) | none (SD of growth 2.75%) | – | – |
+| GDP deflator | CPI, export and import deflators | R² 0.88 | LOO 0.41 pp |
+
+With every partial known exactly (an in-sample, leave-one-out upper bound), the
+income read misses headline GDP by 0.67 pp RMS (0.76 since 2022): nominal income
+errs by 0.72 pp, mostly profits and taxes less subsidies. With GDP(E) and GDP(P)
+known exactly, their average is within 0.12 pp of headline GDP (0.06 since 2022);
+adding the income nowcast as a third member worsens that to 0.23 (0.27). GDP(I)'s
+deviation from the other two measures has an SD of only 0.36 pp, so an income read
+helps only once its error is well below that. Parked (DECISIONS.md D32). Routes
+back, if wanted: the national-accounts treatment of inventory valuation in profits,
+GFS subsidies for taxes less subsidies, and the BoP for export and import prices.
+
 ## Release attribution
 
 When a run detects new data (new observations *or revisions* — both count, and a new
