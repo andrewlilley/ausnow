@@ -453,6 +453,13 @@ bottomup_bias <- function(qf, data, last_pub, nq = 12) {
 #' floored.
 blend_weights <- function(days_to_release, production_active = FALSE,
                           weights_path = PATHS$weights) {
+  if (days_to_release <= 1) {
+    w <- RELEASE_EVE_WEIGHTS
+    if (!production_active) {
+      w[["expenditure"]] <- w[["expenditure"]] + w[["production"]]; w[["production"]] <- 0
+    }
+    return(w[c("labour", "expenditure", "rba", "production")])
+  }
   fl <- WEIGHT_FLOOR; cap <- WEIGHT_CAP
   pr <- EXP_WEIGHT_PRIOR[order(EXP_WEIGHT_PRIOR$days_to_release), ]
   we <- min(cap, max(fl, stats::approx(pr$days_to_release, pr$w_expenditure,

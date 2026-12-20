@@ -262,3 +262,10 @@ nowcast worsens it to 0.27. Details and the partials tested in methodology.md.
 Revisit only if the profits (inventory valuation) and taxes-less-subsidies (GFS
 subsidies) partials can be fixed. Andrew's call to park. **LOW**
 
+**D33. Separate release-eve weights.** Andrew's call: on the day before GDP,
+labour at most 15% and RBA at most 20%, outside the 20%/45% floor and cap; the
+remaining 65% split between the national-accounts reads by backtest (2022+):
+production 40% / expenditure 25% gives 0.190 pp RMSE (0.177 since 2023), against
+0.210 for an equal split, 0.235 for expenditure 40% / production 25%, and 0.193
+under D30. If the production read is missing, expenditure takes 65%.
+

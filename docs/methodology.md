@@ -95,7 +95,9 @@ the floor until release eve, then 45%). From two days before release, when
 Business Indicators sales are out, the production read is active and that weight
 is split equally between GDP(E) and GDP(P) (each at least 20%): headline GDP is the
 average of the three measures. Labour and RBA share the remainder in the ratio of
-their backtest inverse mean-squared errors (targets 2022Q1+).
+their backtest inverse mean-squared errors (targets 2022Q1+). Release eve (the day before GDP) has
+its own rule (D33): labour 15%, RBA 20%, production 40%, expenditure 25% (65% to
+expenditure if the production read is missing).
 
 ### Read 4 — the production read (GDP(P), from two days out)
 
