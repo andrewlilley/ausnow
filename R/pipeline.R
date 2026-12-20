@@ -7,6 +7,15 @@ run_pipeline <- function() {
 
   prev <- load_prev_vintage(run_date)
   vintage <- fetch_all(prev)
+
+  # If every remote source failed, the vintage is just yesterday's data and the
+  # diff below would report "no news" forever. Fail the job so GitHub alerts.
+  remote <- vintage$status[vintage$status$key != "nab", , drop = FALSE]
+  if (nrow(remote) > 0 && !any(remote$ok)) {
+    heartbeat(run_date, "failed", "all remote fetches failed; see Actions log")
+    stop("All remote fetches failed — not a 'no news' day. First error: ",
+         remote$note[1], call. = FALSE)
+  }
   if (length(vintage$data) == 0 || is.null(vintage$data$natacc)) {
     heartbeat(run_date, "degraded", "no national accounts data available; aborting without state change")
     log_msg("FATAL-SOFT: no usable data this run")
@@ -27,7 +36,11 @@ run_pipeline <- function() {
   forced <- nzchar(Sys.getenv("AUSNOW_FORCE", ""))
   if (forced) log_msg("AUSNOW_FORCE set: recomputing even without new data")
   if (!is.null(prev) && !fresh && covered && !forced) {
-    heartbeat(run_date, "no-news", "no new data detected; state unchanged")
+    n_bad <- sum(!vintage$status$ok)
+    heartbeat(run_date, if (n_bad > 0) "no-news-degraded" else "no-news",
+              if (n_bad > 0) sprintf("no new data; %d source(s) stale: %s", n_bad,
+                                     paste(vintage$status$key[!vintage$status$ok], collapse = ","))
+              else "no new data detected; state unchanged")
     log_msg("No new data. Heartbeat recorded; exiting cleanly.")
     build_site(run_date, vintage)   # refresh timestamp/upcoming strip only
     return(invisible(0))

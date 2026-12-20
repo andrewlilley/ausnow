@@ -16,7 +16,9 @@ concurrency:
 
 jobs:
   backtest:
-    runs-on: ubuntu-latest
+    # Pinned: ubuntu-latest moved to 26.04 in Nov 2026 and the cached noble
+    # binaries (xml2 etc.) stopped loading. Bump image + cache key together.
+    runs-on: ubuntu-24.04
     timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
@@ -29,7 +31,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/Library
-          key: rlibs-${{ runner.os }}-v2
+          key: rlibs-${{ runner.os }}-${{ env.ImageOS }}-v3
 
       - name: Install R packages (Posit binary CRAN)
         env:
@@ -42,7 +44,10 @@ jobs:
                       miss <- setdiff(need, have)
                       if (length(miss)) install.packages(miss,
                         repos = "https://packagemanager.posit.co/cran/__linux__/noble/latest")
-                      stopifnot(length(setdiff(need, rownames(installed.packages()))) == 0)'
+                      stopifnot(length(setdiff(need, rownames(installed.packages()))) == 0)
+                      # installed is not the same as loadable: fail here, loudly,
+                      # if a cached binary no longer links against the system libs
+                      for (p in c(need, "xml2")) loadNamespace(p)'
 
       - name: Run backtest on the latest committed vintage
         env:
