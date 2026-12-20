@@ -107,7 +107,9 @@
     <b>expenditure read</b> (bridge equations mapping ABS partials onto each GDP(E)
     component) and an <b>RBA read</b> (a quarter of the latest Statement on Monetary
     Policy forecast of year-ended GDP growth over the year starting with the target quarter).
-    Weights at each point in the release cycle are inverse to each read's mean squared error, estimated
+    The weight on the expenditure read is set by judgement: it rises slowly through the cycle and steps
+    to 45% on the eve of release, when trade and public demand are known. Labour and RBA share the rest
+    in inverse proportion to their mean squared errors, estimated
     by backtest. 80% intervals (stated under the chart and on each card) come from pseudo-real-time backtest errors.
     Full details: <a href="https://github.com/__REPO__/blob/main/docs/methodology.md">methodology</a>,
     <a href="https://github.com/__REPO__/blob/main/docs/data_dictionary.md">data dictionary</a>.

@@ -222,3 +222,13 @@ NDIS story and was not added. Private-only construction series made no differenc
 A lagged inventories term improved leave-one-out fit (0.29 → 0.26) but worsened the
 real-time backtest (inventories 0.240 → 0.257), so it was reverted. Reversible: yes. **LOW**
 
+**D28. Imposed weight on the expenditure read.** Andrew's call. Inverse-MSE (and
+covariance-optimal) weights gave the expenditure read only ~9–10% even on release
+eve, because its error there (0.49 pp; 0.35 ex-2022) exceeds the RBA (0.22) and
+labour (0.24) reads, and a perfect GDP(E) would still miss headline GDP by the
+discrepancy (~0.2). With only 19 evaluation quarters, the weight now follows a
+prior: 10% at 150 days, rising to 15% at 5 days, then 45% on release eve; labour and
+RBA keep their estimated ratio. Backtest cost on 2022+ targets: blend RMSE on
+release eve 0.195 → 0.267 pp (interval ±0.25 → ±0.34); other horizons unchanged
+(0.20–0.22). Reversible: yes. **MEDIUM**
+

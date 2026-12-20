@@ -107,6 +107,13 @@ HOURS_BETA_MIN <- 0.16
 DISC_METHOD <- "zero"
 DISC_SHRINK <- 0.5
 DISC_WINDOW <- 8
+# Imposed weight on the expenditure read by days to release (Andrew, D28): rises
+# slowly through the cycle, then steps to 45% on release eve, when trade (BoP) and
+# public demand (GFS) are in. Labour and RBA share the rest in their backtest
+# (inverse-MSE) proportions. The 2-day point makes the step land on day 1.
+EXP_WEIGHT_PRIOR <- data.frame(
+  days_to_release = c(150, 120, 90, 60, 45, 30, 20, 10, 5, 2, 1),
+  w_expenditure   = c(0.10, 0.10, 0.11, 0.12, 0.12, 0.13, 0.13, 0.14, 0.15, 0.15, 0.45))
 # Backtest evaluation sample (blend weights, RMSE, 80% intervals) starts here.
 EVAL_START_Q <- "2022Q1"
 

@@ -117,6 +117,15 @@ for (cn in c("w_labour", "w_expenditure", "w_rba")) {
 }
 tot <- ws$w_labour + ws$w_expenditure + ws$w_rba
 ws$w_labour <- ws$w_labour / tot; ws$w_expenditure <- ws$w_expenditure / tot; ws$w_rba <- ws$w_rba / tot
+# impose the expenditure path; labour and RBA keep their estimated ratio
+pr <- EXP_WEIGHT_PRIOR[order(EXP_WEIGHT_PRIOR$days_to_release), ]
+ratio_l <- ws$w_labour / (ws$w_labour + ws$w_rba)
+ratio_days <- ws$days_to_release
+ws <- data.frame(days_to_release = pr$days_to_release)
+ws$ratio_l <- stats::approx(ratio_days, ratio_l, xout = ws$days_to_release, rule = 2)$y
+ws$w_expenditure <- pr$w_expenditure
+ws$w_labour <- (1 - ws$w_expenditure) * ws$ratio_l
+ws$w_rba <- (1 - ws$w_expenditure) * (1 - ws$ratio_l)
 utils::write.csv(ws[, c("days_to_release", "w_labour", "w_expenditure", "w_rba")],
                  PATHS$weights, row.names = FALSE)
 log_msg("Weight path (labour/exp/rba): %s", paste(sprintf("%d:%.2f/%.2f/%.2f", ws$days_to_release,
