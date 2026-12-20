@@ -107,7 +107,7 @@
     <b>expenditure read</b> (bridge equations mapping ABS partials onto each GDP(E)
     component — converges to the truth as partials arrive). The blend weight shifts
     from the labour read to the expenditure read across the release cycle, as estimated
-    by backtest. Shaded bands are 80% intervals from pseudo-real-time backtest errors.
+    by backtest. 80% intervals (stated under the chart and on each card) come from pseudo-real-time backtest errors.
     Full details: <a href="https://github.com/__REPO__/blob/main/docs/methodology.md">methodology</a>,
     <a href="https://github.com/__REPO__/blob/main/docs/data_dictionary.md">data dictionary</a>.
   </p>
@@ -185,19 +185,19 @@ E("stamp").textContent = "Last updated " + DATA.generated + " · latest ABS prin
       return [d, null];
     });
     const anyRec = rec.some(Boolean);
-    E("evoNote").textContent = anyRec
+    // 80% interval for the latest point, stated in text (a band would squash the y-scale)
+    const li = e.blend.length - 1;
+    const ci = (e.blend[li] != null && e.band[li] != null)
+      ? "80% interval on the " + (outcome != null ? "final" : "latest") + " estimate (" + e.dates[li] + "): " +
+        fmt(e.blend[li], true) + "% ± " + fmt(e.band[li], false) + " pp, i.e. " +
+        fmt(e.blend[li] - e.band[li], true) + "% to " + fmt(e.blend[li] + e.band[li], true) + "% q/q. "
+      : "";
+    E("evoNote").textContent = ci + (anyRec
       ? "Dotted segment and hollow diamonds: runs reconstructed after the fact (16 Nov – 18 Dec 2026, " +
         "when the live job was silently failing). Each day replays the data published by then, using today's " +
         "vintage with no later revisions; employment uses the real Labour Force vintages."
-      : "";
-    const bandLo = e.blend.map((b, i) => b == null || e.band[i] == null ? null : b - e.band[i]);
-    const bandW = e.blend.map((b, i) => b == null || e.band[i] == null ? null : 2 * e.band[i]);
+      : "");
     const series = [
-      { name: "band-base", type: "line", data: e.dates.map((d, i) => [d, bandLo[i]]), stack: "band",
-        lineStyle: { opacity: 0 }, symbol: "none", silent: true, tooltip: { show: false } },
-      { name: "80% band", type: "line", data: e.dates.map((d, i) => [d, bandW[i]]), stack: "band",
-        lineStyle: { opacity: 0 }, symbol: "none", silent: true,
-        areaStyle: { color: "rgba(22,64,110,0.07)" }, tooltip: { show: false } },
       { name: "Labour read", type: "line", data: e.dates.map((d, i) => [d, e.labour[i]]),
         lineStyle: { width: 1.2, type: "dashed", color: PALETTE.labour }, itemStyle: { color: PALETTE.labour }, symbolSize: 3 },
       { name: "Expenditure read", type: "line", data: e.dates.map((d, i) => [d, e.expenditure[i]]),
@@ -224,7 +224,6 @@ E("stamp").textContent = "Last updated " + DATA.generated + " · latest ABS prin
           const d = params[0].axisValueLabel || params[0].value[0];
           let html = "<b>" + d + "</b>";
           for (const p of params) {
-            if (p.seriesName.includes("band")) continue;
             if (p.seriesName === "Reconstructed" && !isRec(p.dataIndex)) continue;
             if (p.seriesName === "AusNow blend" && isRec(p.dataIndex)) continue;
             if (p.value && p.value[1] != null) html += "<br>" + p.marker + p.seriesName + ": " + fmt(p.value[1], true) + "%";
