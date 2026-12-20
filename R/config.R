@@ -89,6 +89,9 @@ INDICATORS <- list(
 # reopening swings dominate least squares and distort slopes for normal times
 # (e.g. the HFCE ~ real MHSI slope is 0.91 with them, 0.36 without).
 EST_EXCLUDE_Q <- paste0(rep(2020:2021, each = 4), "Q", 1:4)
+# Labour read: minimum slope of q/q GDP growth on q/q hours growth. The OLS
+# slope over the 60-quarter window is ~0.05; set by Andrew, Dec 2026 (D23).
+HOURS_BETA_MIN <- 0.16
 # Backtest evaluation sample (blend weights, RMSE, 80% intervals) starts here.
 EVAL_START_Q <- "2022Q1"
 

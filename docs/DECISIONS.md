@@ -159,3 +159,11 @@ backtest ~40x faster). Open: the blend still only matches the historical mean (0
 remaining one-day-out error is inventories, discrepancy and public demand (GFS
 history too short for the bridge, so it falls back to AR). Reversible: yes. **HIGH**
 
+**D23. Floor of 0.16 on the hours slope; manual force input.** The OLS slope of q/q
+GDP on q/q hours over the 60-quarter ex-2020-21 window is ~0.05. Set a minimum of
+0.16 (`HOURS_BETA_MIN`, Andrew's call; 0.16 is the 2022+ OLS slope). When the floor
+binds, the intercept is re-estimated with b held at 0.16. Backtest on 2022+ targets:
+blend RMSE 0.24-0.32 pp (vs 0.25-0.31 unfloored). Added a `force` input to the
+workflow (sets `AUSNOW_FORCE`) to recompute after a model change on a no-news day.
+Reversible: yes. **LOW**
+

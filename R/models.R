@@ -244,7 +244,12 @@ labour_read <- function(data, target_q) {
   joint <- utils::tail(joint, MAX_WINDOW_Q)
   fit <- stats::lm(g_gdp ~ g_h, joint)
   a <- stats::coef(fit)[[1]]; b <- stats::coef(fit)[[2]]
-  resid <- stats::residuals(fit)
+  if (!is.finite(b) || b < HOURS_BETA_MIN) {
+    # floor binds: hold b at the minimum and re-estimate the intercept
+    b <- HOURS_BETA_MIN
+    a <- mean(joint$g_gdp - b * joint$g_h)
+  }
+  resid <- joint$g_gdp - a - b * joint$g_h
   prod_trend <- a   # intercept: GDP growth with zero hours growth
 
   # cyclical adjustment from NAB capacity utilisation when available: estimate
