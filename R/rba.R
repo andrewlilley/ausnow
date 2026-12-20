@@ -17,11 +17,12 @@ fetch_rba_smp <- function(path = RBA_SMP_CSV, scrape = TRUE) {
   hist <- utils::read.csv(path, stringsAsFactors = FALSE)
   hist$forecast_date <- as.Date(hist$forecast_date)
   hist$date <- as.Date(hist$date)
+  hist <- hist[!is.na(hist$forecast_date) & !is.na(hist$date) & !is.na(hist$value), ]
   latest <- if (!scrape) NULL else tryCatch({
     f <- readrba::rba_forecasts(refresh = TRUE, all_or_latest = "latest")
-    f <- f[f$series == "gdp_change" & !is.na(f$value), c("forecast_date", "date", "value")]
+    f <- f[which(f$series == "gdp_change"), c("forecast_date", "date", "value")]
     f$forecast_date <- as.Date(f$forecast_date); f$date <- as.Date(f$date)
-    f
+    f[!is.na(f$forecast_date) & !is.na(f$date) & !is.na(f$value), ]
   }, error = function(e) {
     log_msg("WARN rba_smp: readrba scrape failed (%s); using stored history",
             substr(conditionMessage(e), 1, 80))
@@ -49,8 +50,9 @@ rba_read <- function(data, target_q) {
   df <- data$rba_smp
   if (is.null(df) || nrow(df) == 0) return(NULL)
   fd <- rba_forecast_date(df)
-  smp <- max(fd)
-  pts <- df[fd == smp & !is.na(df$value), c("date", "value")]
+  if (all(is.na(fd))) return(NULL)
+  smp <- max(fd, na.rm = TRUE)
+  pts <- df[which(fd == smp & !is.na(df$value)), c("date", "value")]
   if (nrow(pts) < 2) return(NULL)
   end_q <- shift_quarter(target_q, 3)
   idx <- function(q) as.integer(substr(q, 1, 4)) * 4L + as.integer(substr(q, 6, 6))
