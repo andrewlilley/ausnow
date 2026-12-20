@@ -86,9 +86,9 @@
   <div id="evoChart" class="chart"></div>
   <p class="note" id="evoNote"></p>
 
-  <h2>What moved the estimate</h2>
+  <h2>What moved the estimate <span class="note" id="impQ"></span></h2>
   <div style="overflow-x:auto"><table id="impTable">
-    <thead><tr><th>Date</th><th>Release</th><th>Quarter</th><th>Component</th>
+    <thead><tr><th>Date</th><th>Release</th><th>Component</th>
       <th style="text-align:right">Impact (pp)</th><th style="text-align:right">Nowcast after</th></tr></thead>
     <tbody></tbody>
   </table></div>
@@ -174,6 +174,7 @@ E("stamp").textContent = "Last updated " + DATA.generated + " · latest ABS prin
     (impactsByDate[r.target_quarter + "|" + r.run_date] ||= []).push(r);
   }
   function draw(e) {
+    try { renderImpacts(e.quarter, e.quarter_pretty); } catch (err) { console.warn("impact table failed:", err); }
     const outcome = (typeof e.outcome === "number") ? e.outcome : null;
     const rec = (e.reconstructed || []).map(x => x === true);
     const isRec = i => rec[i] === true;
@@ -260,11 +261,13 @@ E("stamp").textContent = "Last updated " + DATA.generated + " · latest ABS prin
   if (shown.length) draw(shown[0]);
 } catch (e) { console.warn("AusNow section failed:", e); } })();
 
-/* ---- release impact table ---- */
-(function () { try {
+/* ---- release impact table: follows the quarter selected on the evolution chart ---- */
+function renderImpacts(q, qPretty) {
   const tb = E("impTable").querySelector("tbody");
-  const rows = (DATA.impacts || []).slice(0, 40);
-  if (!rows.length) { tb.innerHTML = '<tr><td colspan="6" class="note">No release impacts recorded yet.</td></tr>'; return; }
+  tb.innerHTML = "";
+  E("impQ").textContent = qPretty ? "· " + qPretty : "";
+  const rows = (DATA.impacts || []).filter(r => r.target_quarter === q).slice(0, 40);
+  if (!rows.length) { tb.innerHTML = '<tr><td colspan="5" class="note">No release impacts recorded for this quarter.</td></tr>'; return; }
   for (const r of rows) {
     const tr = document.createElement("tr");
     const arrow = r.impact_pp > 0.0005 ? "▲" : r.impact_pp < -0.0005 ? "▼" : "·";
@@ -272,10 +275,16 @@ E("stamp").textContent = "Last updated " + DATA.generated + " · latest ABS prin
     tr.innerHTML = "<td>" + r.publication_date + "</td><td>" + r.release +
       (r.kind === "revision" ? ' <span class="badge">revision</span>' : "") +
       (r.reconstructed === true ? ' <span class="badge">reconstructed</span>' : "") + "</td><td>" +
-      r.target_quarter + "</td><td>" + (r.component || "") + '</td><td class="num imp ' + cls + '">' +
+      (r.component || "") + '</td><td class="num imp ' + cls + '">' +
       arrow + " " + fmt(r.impact_pp, true) + '</td><td class="num">' + fmt(r.new_estimate, true) + "%</td>";
     tb.appendChild(tr);
   }
+}
+// fallback if the evolution section did not render: show the newest quarter
+(function () { try {
+  if (E("impTable").querySelector("tbody").children.length) return;
+  const qs = [...new Set((DATA.impacts || []).map(r => r.target_quarter))].sort().reverse();
+  renderImpacts(qs[0], qs[0] ? qs[0].replace(/^(\d{4})Q(\d)$/, "Q$2 $1") : "");
 } catch (e) { console.warn("AusNow section failed:", e); } })();
 
 /* ---- contributions bar ---- */
