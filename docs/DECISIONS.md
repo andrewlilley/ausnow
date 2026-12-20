@@ -167,3 +167,15 @@ blend RMSE 0.24-0.32 pp (vs 0.25-0.31 unfloored). Added a `force` input to the
 workflow (sets `AUSNOW_FORCE`) to recompute after a model change on a no-news day.
 Reversible: yes. **LOW**
 
+**D24. Third read: the RBA SMP forecast.** The model-only opening read sat at
+the 2010s average (≈0.8% under the old models, ≈0.65% after D22), well above recent
+growth. Andrew's call: weight the RBA forecast. The RBA read is a quarter of the
+latest SMP year-ended GDP forecast for the four quarters starting with the target
+quarter (June/December points, linear in between) — deliberately not backed out
+from realised quarters. Weights are now three-way inverse-MSE by cycle position.
+Backtest on 2022+ targets: RBA read RMSE ≈0.22 pp at every horizon; blend 0.19–0.24
+(from 0.24–0.32), now below the historical-mean benchmark (0.27) for the first time.
+Weights ≈ labour 0.3 / expenditure 0.1–0.2 / RBA 0.5–0.57. Caveat: SMP vintages
+before Aug 2025 come from readrba's bundle; later ones were transcribed from the
+RBA forecast tables. Reversible: yes. **MEDIUM**
+

@@ -39,6 +39,11 @@ truncate_asof <- function(data, asof) {
     lag <- INDICATORS[[key]]$pub_lag_days %||% 35
     df <- data[[key]]
     if (is.null(df) || nrow(df) == 0) { out[key] <- list(df); next }
+    if (key == "rba_smp") {
+      # forecasts: available from the SMP release, not from the period they cover
+      out[[key]] <- df[rba_forecast_date(df) + RBA_SMP_LAG_DAYS <= asof, , drop = FALSE]
+      next
+    }
     if (key == "natacc") {
       # exact rule: quarter Q is available from its scheduled release date
       ud <- unique(df$date)   # per unique date: ~100x faster than per row
@@ -401,18 +406,28 @@ bottomup_bias <- function(qf, data, last_pub, nq = 12) {
 
 # ---- blend -----------------------------------------------------------------
 
-#' Weight on the labour read as a function of days until the GDP release.
-#' Uses the backtest-estimated path if present, else a sensible default.
-blend_weight <- function(days_to_release, weights_path = PATHS$weights) {
+#' Blend weights on the three reads (labour, expenditure, rba) as a function of
+#' days until the GDP release. Uses the backtest-estimated path if present.
+blend_weights <- function(days_to_release, weights_path = PATHS$weights) {
   if (file.exists(weights_path)) {
     w <- utils::read.csv(weights_path)
     if (nrow(w) >= 2) {
-      return(stats::approx(w$days_to_release, w$w_labour, xout = days_to_release,
-                           rule = 2)$y)
+      at <- function(col) if (col %in% names(w))
+        stats::approx(w$days_to_release, w[[col]], xout = days_to_release, rule = 2)$y else NA_real_
+      wl <- at("w_labour"); wr <- at("w_rba"); we <- at("w_expenditure")
+      if (is.na(wr)) wr <- 0
+      if (is.na(we)) we <- 1 - wl - wr
+      return(c(labour = wl, expenditure = we, rba = wr))
     }
   }
-  # default: labour-heavy early, expenditure-dominant by partials week
-  pmin(0.95, pmax(0.05, 1 / (1 + exp(-(days_to_release - 45) / 15)) * 0.9 + 0.05))
+  # default: labour-heavy early, expenditure-dominant by partials week, no RBA
+  wl <- pmin(0.95, pmax(0.05, 1 / (1 + exp(-(days_to_release - 45) / 15)) * 0.9 + 0.05))
+  c(labour = wl, expenditure = 1 - wl, rba = 0)
+}
+
+#' Back-compatible scalar: weight on the labour read.
+blend_weight <- function(days_to_release, weights_path = PATHS$weights) {
+  blend_weights(days_to_release, weights_path)[["labour"]]
 }
 
 #' Uncertainty band (+/- pp, 80%) by days to release, from backtest summary.
@@ -436,17 +451,22 @@ nowcast_quarter <- function(data, target_q, asof) {
   dtr <- as.numeric(rel_date - asof)
   lab <- labour_read(data, target_q)
   exp <- expenditure_read(data, target_q)
+  rba <- tryCatch(rba_read(data, target_q), error = function(e) NULL)
   if (is.null(exp) && is.null(lab)) return(NULL)
-  w <- blend_weight(dtr)
-  if (is.null(lab)) w <- 0
-  if (is.null(exp)) w <- 1
-  blend <- w * (lab$estimate %||% 0) + (1 - w) * (exp$estimate %||% 0)
+  wv <- blend_weights(dtr)
+  est <- c(labour = lab$estimate %||% NA_real_, expenditure = exp$estimate %||% NA_real_,
+           rba = rba$estimate %||% NA_real_)
+  wv[is.na(est)] <- 0
+  wv <- wv / sum(wv)          # renormalise over the reads available
+  blend <- sum(wv * ifelse(is.na(est), 0, est))
+  w <- wv[["labour"]]
   months_obs <- lab$months_observed %||% 0
   band <- uncertainty_band(dtr)
   list(target_quarter = target_q, asof = asof,
        blend = blend, labour = lab$estimate %||% NA_real_,
        expenditure = exp$estimate %||% NA_real_,
-       w_labour = w, days_to_release = dtr, release_date = rel_date,
+       rba = rba$estimate %||% NA_real_, rba_smp = if (is.null(rba)) NA else format(rba$smp),
+       w_labour = w, w_expenditure = wv[["expenditure"]], w_rba = wv[["rba"]], days_to_release = dtr, release_date = rel_date,
        band = band,
        model_only = months_obs == 0 && asof <= quarter_end(target_q),
        months_observed = months_obs,

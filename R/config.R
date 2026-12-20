@@ -77,6 +77,11 @@ INDICATORS <- list(
     fetch = list(type = "rba_table", table_no = "d2"),
     freq = "M", pub_lag_days = 31, component = "businv"
   ),
+  rba_smp = list(
+    label = "RBA Statement on Monetary Policy GDP forecast (year-ended)",
+    fetch = list(type = "rba_smp"),
+    freq = "Q", pub_lag_days = 7, component = "rba"
+  ),
   nab = list(
     label = "NAB Monthly Business Survey (manual drop)",
     fetch = list(type = "nab_folder", path = "data/manual/nab"),
@@ -156,7 +161,7 @@ RELEASE_NAMES <- c(
   cpi = "Monthly CPI", cpi_old = "Monthly CPI Indicator (hist.)",
   vacancies = "Job Vacancies",
   gfs = "Government Finance Statistics", rba_credit = "RBA Credit Aggregates",
-  nab = "NAB Business Survey"
+  nab = "NAB Business Survey", rba_smp = "RBA SMP forecast"
 )
 
 PATHS <- list(

@@ -23,6 +23,9 @@ vdirs <- sort(list.dirs(PATHS$vintages, recursive = FALSE))
 vdir <- vintage_arg %||% utils::tail(vdirs, 1)
 stopifnot(length(vdir) == 1, dir.exists(vdir))
 v <- load_vintage(vdir)
+# SMP forecasts: always use the full stored history (vintages before Dec 2026
+# predate the rba_smp source)
+v$data$rba_smp <- fetch_rba_smp(scrape = FALSE)
 log_msg("Backtest on vintage %s", vdir)
 
 DAYS_GRID <- c(150, 120, 90, 60, 45, 30, 20, 10, 5, 1)
@@ -44,6 +47,7 @@ for (tq in quarters) {
     dat <- truncate_asof(v$data, asof)
     lab <- tryCatch(labour_read(dat, tq), error = function(e) NULL)
     expr <- tryCatch(expenditure_read(dat, tq), error = function(e) NULL)
+    rba <- tryCatch(rba_read(dat, tq), error = function(e) NULL)
     pub <- q_growth(get_series(dat, "gdp_cvm"))
     pub <- pub[!pub$quarter %in% EST_EXCLUDE_Q, ]
     ar1 <- if (nrow(pub) > 12) {
@@ -56,6 +60,7 @@ for (tq in quarters) {
       actual = actual,
       labour = lab$estimate %||% NA_real_,
       expenditure = expr$estimate %||% NA_real_,
+      rba = rba$estimate %||% NA_real_,
       ar1 = ar1, hist_mean = hmean)
   }
   log_msg("  %s done", tq)
@@ -70,31 +75,48 @@ utils::write.csv(runs, "data/backtest_runs.csv", row.names = FALSE)
 # table is reported alongside.
 runs_x <- runs %>% filter(target_quarter >= EVAL_START_Q)
 
-# ---- blend weight path: inverse-MSE on the labour vs expenditure reads -----
+# ---- blend weight path: inverse-MSE across the three reads -----------------
+# w_i proportional to 1/MSE_i at each point in the cycle, floored at 0.05, then
+# smoothed (3-point moving average over the grid) and renormalised.
 wpath <- runs_x %>%
   group_by(days_to_release) %>%
   summarise(mse_lab = mean((labour - actual)^2, na.rm = TRUE),
             mse_exp = mean((expenditure - actual)^2, na.rm = TRUE),
+            mse_rba = mean((rba - actual)^2, na.rm = TRUE),
             .groups = "drop") %>%
-  mutate(w_labour = pmin(0.95, pmax(0.05, (1 / mse_lab) / (1 / mse_lab + 1 / mse_exp))))
-# smooth: 3-point moving average over the (ordered) grid
+  mutate(il = 1 / mse_lab, ie = 1 / mse_exp, ir = ifelse(is.finite(mse_rba), 1 / mse_rba, 0),
+         w_labour = il / (il + ie + ir), w_expenditure = ie / (il + ie + ir),
+         w_rba = ir / (il + ie + ir))
 ws <- wpath[order(wpath$days_to_release), ]
-sm <- as.numeric(stats::filter(ws$w_labour, rep(1 / 3, 3), sides = 2))
-ws$w_labour <- ifelse(is.na(sm), ws$w_labour, sm)
-utils::write.csv(ws[, c("days_to_release", "w_labour")], PATHS$weights, row.names = FALSE)
-log_msg("Weight path written: %s", paste(sprintf("%d:%.2f", ws$days_to_release, ws$w_labour), collapse = " "))
+for (cn in c("w_labour", "w_expenditure", "w_rba")) {
+  ws[[cn]] <- pmax(0.05, ws[[cn]])
+  sm <- as.numeric(stats::filter(ws[[cn]], rep(1 / 3, 3), sides = 2))
+  ws[[cn]] <- ifelse(is.na(sm), ws[[cn]], sm)
+}
+tot <- ws$w_labour + ws$w_expenditure + ws$w_rba
+ws$w_labour <- ws$w_labour / tot; ws$w_expenditure <- ws$w_expenditure / tot; ws$w_rba <- ws$w_rba / tot
+utils::write.csv(ws[, c("days_to_release", "w_labour", "w_expenditure", "w_rba")],
+                 PATHS$weights, row.names = FALSE)
+log_msg("Weight path (labour/exp/rba): %s", paste(sprintf("%d:%.2f/%.2f/%.2f", ws$days_to_release,
+        ws$w_labour, ws$w_expenditure, ws$w_rba), collapse = " "))
 
 # ---- blended errors and summary -------------------------------------------
-runs$w <- stats::approx(ws$days_to_release, ws$w_labour, xout = runs$days_to_release, rule = 2)$y
-runs$blend <- ifelse(is.na(runs$labour), runs$expenditure,
-              ifelse(is.na(runs$expenditure), runs$labour,
-                     runs$w * runs$labour + (1 - runs$w) * runs$expenditure))
+wl <- stats::approx(ws$days_to_release, ws$w_labour, xout = runs$days_to_release, rule = 2)$y
+we <- stats::approx(ws$days_to_release, ws$w_expenditure, xout = runs$days_to_release, rule = 2)$y
+wr <- stats::approx(ws$days_to_release, ws$w_rba, xout = runs$days_to_release, rule = 2)$y
+num <- ifelse(is.na(runs$labour), 0, wl * runs$labour) +
+       ifelse(is.na(runs$expenditure), 0, we * runs$expenditure) +
+       ifelse(is.na(runs$rba), 0, wr * runs$rba)
+den <- ifelse(is.na(runs$labour), 0, wl) + ifelse(is.na(runs$expenditure), 0, we) +
+       ifelse(is.na(runs$rba), 0, wr)
+runs$blend <- ifelse(den > 0, num / den, NA_real_)
 runs_x <- runs %>% filter(target_quarter >= EVAL_START_Q)   # now includes blend
 
 rmse_tab <- function(df) df %>%
   group_by(days_to_release) %>%
   summarise(labour = sqrt(mean((labour - actual)^2, na.rm = TRUE)),
             expenditure = sqrt(mean((expenditure - actual)^2, na.rm = TRUE)),
+            rba = sqrt(mean((rba - actual)^2, na.rm = TRUE)),
             blend = sqrt(mean((blend - actual)^2, na.rm = TRUE)),
             ar1 = sqrt(mean((ar1 - actual)^2, na.rm = TRUE)),
             hist_mean = sqrt(mean((hist_mean - actual)^2, na.rm = TRUE)),
@@ -106,15 +128,15 @@ summary_full <- rmse_tab(runs)
 summary_x    <- rmse_tab(runs_x)
 
 long <- summary_x %>%
-  tidyr::pivot_longer(c(labour, expenditure, blend, ar1, hist_mean),
+  tidyr::pivot_longer(c(labour, expenditure, rba, blend, ar1, hist_mean),
                       names_to = "model", values_to = "rmse")
 utils::write.csv(long, PATHS$backtest, row.names = FALSE)
 
 fmt_tab <- function(s) {
-  paste(c("| Days to release | Labour read | Expenditure read | Blend | AR(1) | Hist. mean |",
-          "|---|---|---|---|---|---|",
-          sprintf("| %d | %.3f | %.3f | **%.3f** | %.3f | %.3f |",
-                  s$days_to_release, s$labour, s$expenditure, s$blend, s$ar1, s$hist_mean)),
+  paste(c("| Days to release | Labour read | Expenditure read | RBA read | Blend | AR(1) | Hist. mean |",
+          "|---|---|---|---|---|---|---|",
+          sprintf("| %d | %.3f | %.3f | %.3f | **%.3f** | %.3f | %.3f |",
+                  s$days_to_release, s$labour, s$expenditure, s$rba, s$blend, s$ar1, s$hist_mean)),
         collapse = "\n")
 }
 
@@ -138,10 +160,12 @@ results_md <- paste0(
   fmt_tab(summary_x), "\n\n",
   "### Full sample (", quarters[1], "-", utils::tail(quarters, 1), ")\n\n",
   fmt_tab(summary_full), "\n\n",
-  "### Blend weight on the labour read\n\n",
+  "### Blend weights\n\n",
   "| Days to release | ", paste(ws$days_to_release, collapse = " | "), " |\n",
   "|---|", paste(rep("---", nrow(ws)), collapse = "|"), "|\n",
-  "| w(labour) | ", paste(sprintf("%.2f", ws$w_labour), collapse = " | "), " |\n\n",
+  "| w(labour) | ", paste(sprintf("%.2f", ws$w_labour), collapse = " | "), " |\n",
+  "| w(expenditure) | ", paste(sprintf("%.2f", ws$w_expenditure), collapse = " | "), " |\n",
+  "| w(RBA) | ", paste(sprintf("%.2f", ws$w_rba), collapse = " | "), " |\n\n",
   "Blend beats AR(1) at every grid point with <=20 days to release: 2022+ **",
   ifelse(beats_ar_late, "yes", "NO - investigate"), "**, full sample **",
   ifelse(beats_ar_late_full, "yes", "NO - investigate"), "**.\n")

@@ -6,7 +6,7 @@ quarter that has begun or ended but not yet been published. It updates every wee
 after the ABS 11:30am release window and attributes every movement to the data release
 that caused it, in the spirit of the Atlanta Fed's GDPNow.
 
-## Two reads, one blend
+## Three reads, one blend
 
 ### Read 1 — the labour read (early signal)
 
@@ -67,15 +67,29 @@ constant (the mean bottom-up error over the last 12 published quarters, excludin
 2020–21) is added. All bridges are estimated over up to 60 quarters, excluding
 2020Q1–2021Q4.
 
+### Read 3 — the RBA read (forecast anchor)
+
+The latest RBA Statement on Monetary Policy forecast of year-ended GDP growth for
+the four quarters starting with the target quarter (to target + 3), divided by
+four. The SMP gives June and December points; quarters between are interpolated
+linearly. Realised quarters are not used to back out a remainder: the read is the
+RBA's view of growth over the coming year, which anchors the quarter before (and
+while) the partials arrive. History: readrba's bundled SMP forecasts from Nov 2018
+plus SMP tables collected Aug 2025 to Nov 2026, stored in
+`data/manual/rba/smp_gdp_year_ended.csv`; each run appends a new SMP scraped by
+readrba. A forecast is available from 7 days after its SMP month starts. A new SMP
+is attributed like any other release ("RBA SMP forecast").
+
 ### The blend
 
 ```
-nowcast = w(d) × labour read + (1 − w(d)) × expenditure read
+nowcast = w_L(d) × labour read + w_E(d) × expenditure read + w_R(d) × RBA read
 ```
 
-where `d` is days until the scheduled GDP release. The weight path `w(d)` is
-estimated from the backtest by inverse mean-squared-error at each point of the
-release cycle, smoothed, and floored/capped at [0.05, 0.95] (DECISIONS.md D13). The
+where `d` is days until the scheduled GDP release. Each weight path is estimated
+from the backtest (targets 2022Q1+) as inverse mean-squared-error at each point of
+the release cycle, floored at 0.05, smoothed and renormalised to sum to one
+(DECISIONS.md D13, D24). If a read is unavailable, the others are renormalised. The
 current weight is always shown on the site; the full path is in
 `data/blend_weights.csv` and charted on the site.
 

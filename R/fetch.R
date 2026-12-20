@@ -30,6 +30,8 @@ fetch_source <- function(key, spec) {
   } else if (f$type == "rba_table") {
     readrba::read_rba(table_no = f$table_no) %>%
       transmute(series_id, series, date = as.Date(date), value) %>% distinct()
+  } else if (f$type == "rba_smp") {
+    fetch_rba_smp()
   } else if (f$type == "nab_folder") {
     read_nab_folder(f$path)
   } else stop("unknown fetch type: ", f$type)
