@@ -453,10 +453,10 @@ bottomup_bias <- function(qf, data, last_pub, nq = 12) {
 #' floored.
 blend_weights <- function(days_to_release, production_active = FALSE,
                           weights_path = PATHS$weights) {
-  fl <- WEIGHT_FLOOR
+  fl <- WEIGHT_FLOOR; cap <- WEIGHT_CAP
   pr <- EXP_WEIGHT_PRIOR[order(EXP_WEIGHT_PRIOR$days_to_release), ]
-  we <- max(fl, stats::approx(pr$days_to_release, pr$w_expenditure,
-                              xout = days_to_release, rule = 2)$y)
+  we <- min(cap, max(fl, stats::approx(pr$days_to_release, pr$w_expenditure,
+                                       xout = days_to_release, rule = 2)$y))
   wp <- 0
   if (production_active) { we <- max(fl, we / 2); wp <- we }
   ratio_l <- 0.45
@@ -468,7 +468,8 @@ blend_weights <- function(days_to_release, production_active = FALSE,
       ratio_l <- stats::approx(w$days_to_release, r, xout = days_to_release, rule = 2)$y
   }
   rest <- 1 - we - wp
-  wl <- min(max(rest * ratio_l, fl), rest - fl)
+  # labour and RBA each within [floor, cap]
+  wl <- min(max(rest * ratio_l, fl, rest - cap), rest - fl, cap)
   c(labour = wl, expenditure = we, rba = rest - wl, production = wp)
 }
 

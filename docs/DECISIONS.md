@@ -249,3 +249,7 @@ GDP(P) split the national-accounts weight (20% each two days out, 22.5% each on
 release eve). Backtest (2022+): release-eve blend RMSE 0.193 pp (vs 0.267 under
 D28 alone), earlier horizons 0.20–0.23 (vs 0.20–0.22). Reversible: yes. **MEDIUM**
 
+**D31. Weight cap.** Andrew's call: every read's weight is capped at 45%
+(`WEIGHT_CAP`), mirroring the 20% floor. It binds only on the RBA read early in
+the cycle (previously up to ~48%).
+

@@ -129,6 +129,7 @@ EXP_WEIGHT_PRIOR <- data.frame(
   days_to_release = c(150, 120, 90, 60, 45, 30, 20, 10, 5, 2, 1),
   w_expenditure   = c(0.10, 0.10, 0.11, 0.12, 0.12, 0.13, 0.13, 0.14, 0.15, 0.15, 0.45))
 WEIGHT_FLOOR <- 0.20
+WEIGHT_CAP   <- 0.45   # every read's weight lies in [WEIGHT_FLOOR, WEIGHT_CAP] (D31)
 # Backtest evaluation sample (blend weights, RMSE, 80% intervals) starts here.
 EVAL_START_Q <- "2022Q1"
 

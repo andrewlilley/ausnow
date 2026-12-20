@@ -89,8 +89,8 @@ nowcast = w_L(d) × labour read + w_E(d) × expenditure read + w_R(d) × RBA rea
 ```
 
 where `d` is days until the scheduled GDP release, plus `w_P(d) × production read`
-once the production read is active. Weights (DECISIONS.md D28, D30): every read is
-floored at 20%. The national-accounts weight follows `EXP_WEIGHT_PRIOR` (20% after
+once the production read is active. Weights (DECISIONS.md D28, D30, D31): every read's
+weight lies between 20% and 45%. The national-accounts weight follows `EXP_WEIGHT_PRIOR` (20% after
 the floor until release eve, then 45%). From two days before release, when
 Business Indicators sales are out, the production read is active and that weight
 is split equally between GDP(E) and GDP(P) (each at least 20%): headline GDP is the
