@@ -46,3 +46,4 @@
 "2026-12-01","2026-12-01","Balance of Payments","bop","new_data","2026Q4","0.3625","0.3416","-0.0209","trade","TRUE"
 "2026-12-02","2026-12-02","National Accounts (GDP)","natacc","new_data","2026Q4","0.3407","0.3138","-0.027","all","TRUE"
 "2026-12-17","2026-12-17","Labour Force Survey","hours","new_data","2026Q4","0.3041","0.0838","-0.2203","labour","TRUE"
+"2026-12-21","2026-12-21","RBA SMP forecast","rba_smp","new_source","2026Q4","0.5005","0.4222","-0.0783","rba","FALSE"
