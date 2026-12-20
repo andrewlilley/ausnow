@@ -95,6 +95,27 @@ the release cycle, floored at 0.05, smoothed and renormalised to sum to one
 current weight is always shown on the site; the full path is in
 `data/blend_weights.csv` and charted on the site.
 
+## Notes on the expenditure read
+
+**Why it is not sharp on the eve of release.** By the day before GDP the read has
+trade (Balance of Payments) and public demand (GFS Table 15, identical to the
+national-accounts figures). The remaining error is household consumption,
+inventories and the statistical discrepancy. The discrepancy (headline GDP less
+GDP(E)) is invisible to expenditure partials and is set to zero (DECISIONS.md D26).
+
+**Offsetting public and household errors.** While public demand ran on an AR
+fallback, its errors offset the household-consumption miss: since 2023 they
+correlated at −0.64. Making public demand exact raised the read's release-eve RMSE
+from 0.34 to 0.50 pp. A likely cause is classification: government-funded services
+paid by households (the NDIS is the largest) show up in card-based household
+spending (MHSI) but are recorded as government consumption in the national
+accounts, so MHSI overstates consumption when public consumption is strong. A
+working hypothesis, not yet tested: the natural test is GFS public consumption as a
+negative regressor in the household-consumption bridge on release eve.
+
+**Inventories.** Most of the inventory miss is private non-farm and farm stocks.
+Farm inventories have no ABS partial; public authorities' inventories are small.
+
 ## Release attribution
 
 When a run detects new data (new observations *or revisions* — both count, and a new
