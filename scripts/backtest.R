@@ -35,6 +35,12 @@ gfs_from_na <- function(sk, id) {
   data.frame(series_id = id, series = id, date = s$date, value = s$value)
 }
 v$data$gfs <- rbind(gfs_from_na("pubcons_cvm", "GFS_GGFCE"), gfs_from_na("pubinv_cvm", "GFS_PUBGFCF"))
+# Production side (D29): vintages before Dec 2026 lack these sources; seed them
+# from the ABS workbooks saved in data/backfill/abs_seed (Dec 2026 release).
+if (is.null(v$data$gva))
+  v$data$gva <- read_abs_xlsx("data/backfill/abs_seed/5206006_Industry_GVA.xlsx")
+if (is.null(v$data$bisales))
+  v$data$bisales <- read_abs_xlsx("data/backfill/abs_seed/5676004_BI_sales_CVM.xlsx")
 log_msg("Backtest on vintage %s", vdir)
 
 DAYS_GRID <- c(150, 120, 90, 60, 45, 30, 20, 10, 5, 1)
@@ -57,6 +63,7 @@ for (tq in quarters) {
     lab <- tryCatch(labour_read(dat, tq), error = function(e) NULL)
     expr <- tryCatch(expenditure_read(dat, tq), error = function(e) NULL)
     rba <- tryCatch(rba_read(dat, tq), error = function(e) NULL)
+    prod <- tryCatch(production_read(dat, tq, qf = expr$qframe), error = function(e) NULL)
     # discrepancy alternatives (swap the contribution actually used)
     disc_used <- NA_real_; d_alt <- c(zero = NA_real_, shrunk = NA_real_, ar1 = NA_real_)
     if (!is.null(expr)) {
@@ -80,6 +87,7 @@ for (tq in quarters) {
       labour = lab$estimate %||% NA_real_,
       expenditure = expr$estimate %||% NA_real_,
       rba = rba$estimate %||% NA_real_,
+      production = prod$estimate %||% NA_real_,
       exp_disc_zero = (expr$estimate %||% NA_real_) - disc_used + d_alt[["zero"]],
       exp_disc_shrunk = (expr$estimate %||% NA_real_) - disc_used + d_alt[["shrunk"]],
       exp_disc_ar1 = (expr$estimate %||% NA_real_) - disc_used + d_alt[["ar1"]],
@@ -117,30 +125,37 @@ for (cn in c("w_labour", "w_expenditure", "w_rba")) {
 }
 tot <- ws$w_labour + ws$w_expenditure + ws$w_rba
 ws$w_labour <- ws$w_labour / tot; ws$w_expenditure <- ws$w_expenditure / tot; ws$w_rba <- ws$w_rba / tot
-# impose the expenditure path; labour and RBA keep their estimated ratio
-pr <- EXP_WEIGHT_PRIOR[order(EXP_WEIGHT_PRIOR$days_to_release), ]
-ratio_l <- ws$w_labour / (ws$w_labour + ws$w_rba)
-ratio_days <- ws$days_to_release
-ws <- data.frame(days_to_release = pr$days_to_release)
-ws$ratio_l <- stats::approx(ratio_days, ratio_l, xout = ws$days_to_release, rule = 2)$y
-ws$w_expenditure <- pr$w_expenditure
-ws$w_labour <- (1 - ws$w_expenditure) * ws$ratio_l
-ws$w_rba <- (1 - ws$w_expenditure) * (1 - ws$ratio_l)
-utils::write.csv(ws[, c("days_to_release", "w_labour", "w_expenditure", "w_rba")],
-                 PATHS$weights, row.names = FALSE)
-log_msg("Weight path (labour/exp/rba): %s", paste(sprintf("%d:%.2f/%.2f/%.2f", ws$days_to_release,
-        ws$w_labour, ws$w_expenditure, ws$w_rba), collapse = " "))
+# Weights (D28, D30): the national-accounts path is imposed (EXP_WEIGHT_PRIOR,
+# floored at WEIGHT_FLOOR); labour and RBA share the rest in their inverse-MSE
+# ratio (stored as ratio_labour), each floored; from two days out the production
+# read is active and splits the national-accounts weight with GDP(E).
+ratio_tab <- data.frame(days_to_release = ws$days_to_release,
+                        ratio_labour = ws$w_labour / (ws$w_labour + ws$w_rba))
+utils::write.csv(transform(ratio_tab, w_labour = ratio_labour, w_rba = 1 - ratio_labour),
+                 PATHS$weights, row.names = FALSE)   # ratio only, for blend_weights()
+grid <- sort(unique(c(EXP_WEIGHT_PRIOR$days_to_release, ws$days_to_release)))
+eff <- do.call(rbind, lapply(grid, function(d) {
+  w <- blend_weights(d, production_active = d <= 2)
+  data.frame(days_to_release = d, w_labour = w[["labour"]], w_expenditure = w[["expenditure"]],
+             w_rba = w[["rba"]], w_production = w[["production"]])
+}))
+eff$ratio_labour <- stats::approx(ratio_tab$days_to_release, ratio_tab$ratio_labour,
+                                  xout = eff$days_to_release, rule = 2)$y
+ws <- eff
+utils::write.csv(ws, PATHS$weights, row.names = FALSE)
+log_msg("Weight path (labour/exp/rba/prod): %s", paste(sprintf("%d:%.2f/%.2f/%.2f/%.2f",
+        ws$days_to_release, ws$w_labour, ws$w_expenditure, ws$w_rba, ws$w_production), collapse = " "))
 
 # ---- blended errors and summary -------------------------------------------
-wl <- stats::approx(ws$days_to_release, ws$w_labour, xout = runs$days_to_release, rule = 2)$y
-we <- stats::approx(ws$days_to_release, ws$w_expenditure, xout = runs$days_to_release, rule = 2)$y
-wr <- stats::approx(ws$days_to_release, ws$w_rba, xout = runs$days_to_release, rule = 2)$y
-num <- ifelse(is.na(runs$labour), 0, wl * runs$labour) +
-       ifelse(is.na(runs$expenditure), 0, we * runs$expenditure) +
-       ifelse(is.na(runs$rba), 0, wr * runs$rba)
-den <- ifelse(is.na(runs$labour), 0, wl) + ifelse(is.na(runs$expenditure), 0, we) +
-       ifelse(is.na(runs$rba), 0, wr)
-runs$blend <- ifelse(den > 0, num / den, NA_real_)
+runs$blend <- vapply(seq_len(nrow(runs)), function(i) {
+  d <- runs$days_to_release[i]
+  est <- c(labour = runs$labour[i], expenditure = runs$expenditure[i], rba = runs$rba[i],
+           production = if (d <= 2) runs$production[i] else NA_real_)
+  w <- blend_weights(d, production_active = !is.na(est[["production"]]))
+  w[is.na(est)] <- 0
+  if (sum(w) == 0) return(NA_real_)
+  sum(w / sum(w) * ifelse(is.na(est), 0, est))
+}, numeric(1))
 runs_x <- runs %>% filter(target_quarter >= EVAL_START_Q)   # now includes blend
 
 rmse_tab <- function(df) df %>%
@@ -148,6 +163,8 @@ rmse_tab <- function(df) df %>%
   summarise(labour = sqrt(mean((labour - actual)^2, na.rm = TRUE)),
             expenditure = sqrt(mean((expenditure - actual)^2, na.rm = TRUE)),
             rba = sqrt(mean((rba - actual)^2, na.rm = TRUE)),
+            production = if (all(is.na(production))) NA_real_ else
+              sqrt(mean((production - actual)^2, na.rm = TRUE)),
             blend = sqrt(mean((blend - actual)^2, na.rm = TRUE)),
             ar1 = sqrt(mean((ar1 - actual)^2, na.rm = TRUE)),
             hist_mean = sqrt(mean((hist_mean - actual)^2, na.rm = TRUE)),
@@ -159,15 +176,16 @@ summary_full <- rmse_tab(runs)
 summary_x    <- rmse_tab(runs_x)
 
 long <- summary_x %>%
-  tidyr::pivot_longer(c(labour, expenditure, rba, blend, ar1, hist_mean),
+  tidyr::pivot_longer(c(labour, expenditure, rba, production, blend, ar1, hist_mean),
                       names_to = "model", values_to = "rmse")
 utils::write.csv(long, PATHS$backtest, row.names = FALSE)
 
 fmt_tab <- function(s) {
-  paste(c("| Days to release | Labour read | Expenditure read | RBA read | Blend | AR(1) | Hist. mean |",
-          "|---|---|---|---|---|---|---|",
-          sprintf("| %d | %.3f | %.3f | %.3f | **%.3f** | %.3f | %.3f |",
-                  s$days_to_release, s$labour, s$expenditure, s$rba, s$blend, s$ar1, s$hist_mean)),
+  paste(c("| Days to release | Labour read | Expenditure read | RBA read | Production read* | Blend | AR(1) | Hist. mean |",
+          "|---|---|---|---|---|---|---|---|",
+          sprintf("| %d | %.3f | %.3f | %.3f | %.3f | **%.3f** | %.3f | %.3f |",
+                  s$days_to_release, s$labour, s$expenditure, s$rba, s$production, s$blend, s$ar1, s$hist_mean),
+          "", "*The production read enters the blend only from two days before release, once Business Indicators sales are out."),
         collapse = "\n")
 }
 
@@ -196,7 +214,8 @@ results_md <- paste0(
   "|---|", paste(rep("---", nrow(ws)), collapse = "|"), "|\n",
   "| w(labour) | ", paste(sprintf("%.2f", ws$w_labour), collapse = " | "), " |\n",
   "| w(expenditure) | ", paste(sprintf("%.2f", ws$w_expenditure), collapse = " | "), " |\n",
-  "| w(RBA) | ", paste(sprintf("%.2f", ws$w_rba), collapse = " | "), " |\n\n",
+  "| w(RBA) | ", paste(sprintf("%.2f", ws$w_rba), collapse = " | "), " |\n",
+  "| w(production) | ", paste(sprintf("%.2f", ws$w_production), collapse = " | "), " |\n\n",
   "Blend beats AR(1) at every grid point with <=20 days to release: 2022+ **",
   ifelse(beats_ar_late, "yes", "NO - investigate"), "**, full sample **",
   ifelse(beats_ar_late_full, "yes", "NO - investigate"), "**.\n")

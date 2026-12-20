@@ -88,13 +88,28 @@ is attributed like any other release ("RBA SMP forecast").
 nowcast = w_L(d) × labour read + w_E(d) × expenditure read + w_R(d) × RBA read
 ```
 
-where `d` is days until the scheduled GDP release. The expenditure weight `w_E(d)`
-is imposed (`EXP_WEIGHT_PRIOR`, DECISIONS.md D28): 10% at 150 days, rising slowly to
-15% five days out, then 45% on release eve, when trade and public demand are known.
-Labour and RBA share the remainder in the ratio of their backtest inverse
-mean-squared errors (targets 2022Q1+), smoothed (D13, D24). If a read is unavailable, the others are renormalised. The
-current weight is always shown on the site; the full path is in
-`data/blend_weights.csv` and charted on the site.
+where `d` is days until the scheduled GDP release, plus `w_P(d) × production read`
+once the production read is active. Weights (DECISIONS.md D28, D30): every read is
+floored at 20%. The national-accounts weight follows `EXP_WEIGHT_PRIOR` (20% after
+the floor until release eve, then 45%). From two days before release, when
+Business Indicators sales are out, the production read is active and that weight
+is split equally between GDP(E) and GDP(P) (each at least 20%): headline GDP is the
+average of the three measures. Labour and RBA share the remainder in the ratio of
+their backtest inverse mean-squared errors (targets 2022Q1+).
+
+### Read 4 — the production read (GDP(P), from two days out)
+
+Industry gross value added (chain volume, SA; 19 industries plus ownership of
+dwellings and taxes less subsidies on products), each bridged on its partial:
+Business Indicators sales by industry (chain volume, out two days before GDP) for
+14 industries, plus construction work done for construction, real household
+spending for retail and export volumes for mining. Agriculture, public
+administration, education, health, ownership of dwellings and taxes fall back to
+AR(1). Contributions use four-quarter average GDP shares, plus a bias term as in
+the expenditure read. Before Business Indicators sales are out the read is only AR
+fills (backtest RMSE ≈0.26 pp, no better than trend), so it is not used or shown.
+On release eve its RMSE is 0.21 pp against headline GDP (0.18 against GDP(P)), and
+its errors are uncorrelated with the expenditure read's (−0.03).
 
 ## Notes on the expenditure read
 

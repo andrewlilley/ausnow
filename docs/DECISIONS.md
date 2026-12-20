@@ -232,3 +232,20 @@ RBA keep their estimated ratio. Backtest cost on 2022+ targets: blend RMSE on
 release eve 0.195 → 0.267 pp (interval ±0.25 → ±0.34); other horizons unchanged
 (0.20–0.22). Reversible: yes. **MEDIUM**
 
+**D29. Production read (GDP(P)).** New sources: national accounts Table 6 (industry
+GVA, chain volume; released with GDP) and Business Indicators Table 4 (sales by
+industry, chain volume; GDP day − 2). Bridges per industry (R/production.R).
+Business Indicators sales track industry GVA closely for services (corr 0.93–0.96
+for professional, rental, administrative, accommodation; 0.85 wholesale), weakly
+for mining (0.32), construction (0.46) and retail (0.49), which also use export
+volumes, construction work done and real MHSI. Backtest history for the two
+sources is seeded from the Dec 2026 ABS workbooks in data/backfill/abs_seed.
+Backtest (2022+): 0.26 pp before its partial, 0.21 on release eve (0.18 vs GDP(P)).
+
+**D30. Weight floor and when production enters.** Andrew's calls: every read is
+floored at 20% throughout the cycle; the site shows only the expenditure read
+until the production read's partial is out (two days before GDP), when GDP(E) and
+GDP(P) split the national-accounts weight (20% each two days out, 22.5% each on
+release eve). Backtest (2022+): release-eve blend RMSE 0.193 pp (vs 0.267 under
+D28 alone), earlier horizons 0.20–0.23 (vs 0.20–0.22). Reversible: yes. **MEDIUM**
+

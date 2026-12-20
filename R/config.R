@@ -7,6 +7,16 @@ INDICATORS <- list(
     fetch = list(type = "abs_ts", cat_no = "5206.0", tables = c("1", "2")),
     freq = "Q", pub_lag_days = 63, component = "all"
   ),
+  gva = list(
+    label = "National Accounts industry GVA (chain volume), ABS 5206.0 Table 6",
+    fetch = list(type = "abs_ts", cat_no = "5206.0", tables = "6"),
+    freq = "Q", pub_lag_days = 63, component = "production"   # released with GDP
+  ),
+  bisales = list(
+    label = "Business Indicators sales by industry (chain volume), ABS 5676.0 Table 4",
+    fetch = list(type = "abs_ts", cat_no = "5676.0", tables = "4"),
+    freq = "Q", pub_lag_days = 61, gdp_offset_days = -2, component = "production"
+  ),
   hours = list(
     label = "Labour Force Survey (hours worked), ABS 6202.0",
     fetch = list(type = "abs_ts", cat_no = "6202.0", tables = "17"),
@@ -111,9 +121,14 @@ DISC_WINDOW <- 8
 # slowly through the cycle, then steps to 45% on release eve, when trade (BoP) and
 # public demand (GFS) are in. Labour and RBA share the rest in their backtest
 # (inverse-MSE) proportions. The 2-day point makes the step land on day 1.
+# D30: every read's weight is floored at WEIGHT_FLOOR, so the path below is 20%
+# until release eve. Once the production read is active (Business Indicators
+# sales out, two days before GDP), this national-accounts weight is split equally
+# between GDP(E) and GDP(P), each at least WEIGHT_FLOOR.
 EXP_WEIGHT_PRIOR <- data.frame(
   days_to_release = c(150, 120, 90, 60, 45, 30, 20, 10, 5, 2, 1),
   w_expenditure   = c(0.10, 0.10, 0.11, 0.12, 0.12, 0.13, 0.13, 0.14, 0.15, 0.15, 0.45))
+WEIGHT_FLOOR <- 0.20
 # Backtest evaluation sample (blend weights, RMSE, 80% intervals) starts here.
 EVAL_START_Q <- "2022Q1"
 
@@ -181,7 +196,8 @@ RELEASE_NAMES <- c(
   cpi = "Monthly CPI", cpi_old = "Monthly CPI Indicator (hist.)",
   vacancies = "Job Vacancies",
   gfs = "Government Finance Statistics", rba_credit = "RBA Credit Aggregates",
-  nab = "NAB Business Survey", rba_smp = "RBA SMP forecast"
+  nab = "NAB Business Survey", rba_smp = "RBA SMP forecast",
+  gva = "National Accounts (industry GVA)", bisales = "Business Indicators (sales)"
 )
 
 PATHS <- list(

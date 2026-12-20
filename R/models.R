@@ -44,7 +44,7 @@ truncate_asof <- function(data, asof) {
       out[[key]] <- df[rba_forecast_date(df) + RBA_SMP_LAG_DAYS <= asof, , drop = FALSE]
       next
     }
-    if (key == "natacc") {
+    if (key %in% c("natacc", "gva")) {
       # exact rule: quarter Q is available from its scheduled release date
       ud <- unique(df$date)   # per unique date: ~100x faster than per row
       rel_u <- as.Date(vapply(ud, function(d)
@@ -445,28 +445,36 @@ bottomup_bias <- function(qf, data, last_pub, nq = 12) {
 
 # ---- blend -----------------------------------------------------------------
 
-#' Blend weights on the three reads (labour, expenditure, rba) as a function of
-#' days until the GDP release. Uses the backtest-estimated path if present.
-blend_weights <- function(days_to_release, weights_path = PATHS$weights) {
+#' Blend weights on the reads (labour, expenditure, rba, production) at a given
+#' number of days to the GDP release (D28, D30). The national-accounts weight
+#' follows EXP_WEIGHT_PRIOR, floored at WEIGHT_FLOOR; when the production read
+#' is active it is split equally between GDP(E) and GDP(P), each floored. Labour
+#' and RBA share the rest in their backtest ratio (data/blend_weights.csv), each
+#' floored.
+blend_weights <- function(days_to_release, production_active = FALSE,
+                          weights_path = PATHS$weights) {
+  fl <- WEIGHT_FLOOR
+  pr <- EXP_WEIGHT_PRIOR[order(EXP_WEIGHT_PRIOR$days_to_release), ]
+  we <- max(fl, stats::approx(pr$days_to_release, pr$w_expenditure,
+                              xout = days_to_release, rule = 2)$y)
+  wp <- 0
+  if (production_active) { we <- max(fl, we / 2); wp <- we }
+  ratio_l <- 0.45
   if (file.exists(weights_path)) {
     w <- utils::read.csv(weights_path)
-    if (nrow(w) >= 2) {
-      at <- function(col) if (col %in% names(w))
-        stats::approx(w$days_to_release, w[[col]], xout = days_to_release, rule = 2)$y else NA_real_
-      wl <- at("w_labour"); wr <- at("w_rba"); we <- at("w_expenditure")
-      if (is.na(wr)) wr <- 0
-      if (is.na(we)) we <- 1 - wl - wr
-      return(c(labour = wl, expenditure = we, rba = wr))
-    }
+    r <- if ("ratio_labour" %in% names(w)) w$ratio_labour else
+      if (all(c("w_labour", "w_rba") %in% names(w))) w$w_labour / (w$w_labour + w$w_rba) else NULL
+    if (nrow(w) >= 2 && !is.null(r))
+      ratio_l <- stats::approx(w$days_to_release, r, xout = days_to_release, rule = 2)$y
   }
-  # default: labour-heavy early, expenditure-dominant by partials week, no RBA
-  wl <- pmin(0.95, pmax(0.05, 1 / (1 + exp(-(days_to_release - 45) / 15)) * 0.9 + 0.05))
-  c(labour = wl, expenditure = 1 - wl, rba = 0)
+  rest <- 1 - we - wp
+  wl <- min(max(rest * ratio_l, fl), rest - fl)
+  c(labour = wl, expenditure = we, rba = rest - wl, production = wp)
 }
 
 #' Back-compatible scalar: weight on the labour read.
 blend_weight <- function(days_to_release, weights_path = PATHS$weights) {
-  blend_weights(days_to_release, weights_path)[["labour"]]
+  blend_weights(days_to_release, FALSE, weights_path)[["labour"]]
 }
 
 #' Uncertainty band (+/- pp, 80%) by days to release, from backtest summary.
@@ -492,9 +500,15 @@ nowcast_quarter <- function(data, target_q, asof) {
   exp <- expenditure_read(data, target_q)
   rba <- tryCatch(rba_read(data, target_q), error = function(e) NULL)
   if (is.null(exp) && is.null(lab)) return(NULL)
-  wv <- blend_weights(dtr)
+  # production read only once its partial (Business Indicators sales) covers
+  # the target quarter; before that it is AR fills and is not used (D30)
+  bs <- data$bisales
+  p_active <- !is.null(bs) && nrow(bs) > 0 && any(quarter_label(bs$date) == target_q)
+  prod <- if (p_active) tryCatch(production_read(data, target_q, qf = exp$qframe),
+                                 error = function(e) NULL) else NULL
+  wv <- blend_weights(dtr, production_active = !is.null(prod))
   est <- c(labour = lab$estimate %||% NA_real_, expenditure = exp$estimate %||% NA_real_,
-           rba = rba$estimate %||% NA_real_)
+           rba = rba$estimate %||% NA_real_, production = prod$estimate %||% NA_real_)
   wv[is.na(est)] <- 0
   wv <- wv / sum(wv)          # renormalise over the reads available
   blend <- sum(wv * ifelse(is.na(est), 0, est))
@@ -505,7 +519,9 @@ nowcast_quarter <- function(data, target_q, asof) {
        blend = blend, labour = lab$estimate %||% NA_real_,
        expenditure = exp$estimate %||% NA_real_,
        rba = rba$estimate %||% NA_real_, rba_smp = if (is.null(rba)) NA else format(rba$smp),
-       w_labour = w, w_expenditure = wv[["expenditure"]], w_rba = wv[["rba"]], days_to_release = dtr, release_date = rel_date,
+       production = prod$estimate %||% NA_real_,
+       w_labour = w, w_expenditure = wv[["expenditure"]], w_rba = wv[["rba"]],
+       w_production = wv[["production"]], days_to_release = dtr, release_date = rel_date,
        band = band,
        model_only = months_obs == 0 && asof <= quarter_end(target_q),
        months_observed = months_obs,

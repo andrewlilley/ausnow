@@ -48,6 +48,8 @@ site_payload <- function(run_date, vintage) {
       w_labour = last$w_labour, band = last$band,
       rba = if (!is.null(last$rba_read)) last$rba_read else NA_real_,
       w_rba = if (!is.null(last$w_rba)) last$w_rba else NA_real_,
+      production = if (!is.null(last$production_read)) last$production_read else NA_real_,
+      w_production = if (!is.null(last$w_production)) last$w_production else NA_real_,
       change = if (!is.null(prev)) round(last$blend - prev$blend, 3) else NA_real_,
       days_to_release = last$days_to_release,
       release_date = format(gdp_release_date(tq)),
@@ -69,6 +71,7 @@ site_payload <- function(run_date, vintage) {
         dates = I(h$run_date), blend = I(h$blend),
         labour = I(h$labour_read), expenditure = I(h$expenditure_read),
         rba = I(if (!is.null(h$rba_read)) h$rba_read else rep(NA_real_, nrow(h))),
+        production = I(if (!is.null(h$production_read)) h$production_read else rep(NA_real_, nrow(h))),
         band = I(h$band), outcome = outcome,
         reconstructed = I(as.logical(h$reconstructed %||% rep(FALSE, nrow(h))) %in% TRUE),
         release_date = format(gdp_release_date(tq)))
@@ -125,7 +128,8 @@ site_payload <- function(run_date, vintage) {
   } else NULL
   weights <- if (!is.null(wts)) list(days = I(wts$days_to_release), w = I(wts$w_labour),
                                      w_exp = I(wts$w_expenditure %||% (1 - wts$w_labour)),
-                                     w_rba = I(wts$w_rba %||% rep(0, nrow(wts)))) else NULL
+                                     w_rba = I(wts$w_rba %||% rep(0, nrow(wts))),
+                                     w_prod = I(wts$w_production %||% rep(0, nrow(wts)))) else NULL
 
   archived <- if (!is.null(errs) && nrow(errs) > 0) {
     e <- errs[order(errs$target_quarter, decreasing = TRUE), ]
