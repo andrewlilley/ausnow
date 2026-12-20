@@ -10,21 +10,22 @@ that caused it, in the spirit of the Atlanta Fed's GDPNow.
 
 ### Read 1 — the labour read (early signal)
 
-GDP ≈ aggregate hours worked × labour productivity, so q/q GDP growth is approximated
-as
+GDP ≈ aggregate hours worked × labour productivity. In principle g_GDP ≈ g_hours +
+productivity trend, but quarterly LFS hours are far noisier than GDP (sick leave,
+holiday timing, sample rotation), so the read uses an estimated slope instead of 1:1:
 
 ```
-g_GDP ≈ g_hours + productivity trend (+ cyclical adjustment)
+g_GDP = a + b × g_hours (+ cyclical adjustment)
 ```
 
 - **Hours**: monthly hours worked in all jobs (LFS 6202.0, seasonally adjusted),
   aggregated to a quarterly average. Missing months of the target quarter are filled
   with an AR(1) on m/m log growth; the site reports how many months are actually
   observed (0 observed months ⇒ the estimate is badged *model-only*).
-- **Productivity trend**: the mean of (GDP growth − hours growth) over the last 20
-  published quarters. This is deliberately simple: productivity is the noisy residual
-  of this identity, and the backtest (below) shows exactly how much noise it
-  contributes.
+- **a, b**: OLS over the last 60 published quarters, excluding 2020–21. Since 2022, b
+  has been small (≈0.05–0.2): hours carry little quarterly signal for GDP, so the
+  labour read sits close to trend growth. The 1:1 mapping used before Dec 2026 passed
+  all of the hours noise into the read (DECISIONS.md D22).
 - **Cyclical adjustment**: when the NAB survey is available in the drop folder, the
   productivity residual is regressed on the quarterly change in NAB capacity
   utilisation and the fitted adjustment applied. Without NAB the term is zero.
@@ -62,7 +63,9 @@ Aggregation is bottom-up: components in growth-rate form are weighted by their
 average chain-volume share of GDP over the last four published quarters (imports
 negative); inventories and the statistical discrepancy enter directly as
 contributions. Because chain-volume components do not add exactly, a bias-correction
-constant (the mean bottom-up error over the last 12 published quarters) is added.
+constant (the mean bottom-up error over the last 12 published quarters, excluding
+2020–21) is added. All bridges are estimated over up to 60 quarters, excluding
+2020Q1–2021Q4.
 
 ### The blend
 
@@ -112,11 +115,10 @@ genuine real-time operation (revisions are absent). The MHSI series history pred
 the publication's launch; its early "availability" is therefore approximate. NAB
 survey history accumulates in the drop folder only from deployment, so the backtest
 runs without NAB terms. The vintage archive this system builds going forward will
-allow a genuine real-time evaluation in time. The blend-weight path is estimated on
-the full sample; the out-of-sample table below (targets 2022Q1+) is the honest check
-that the blend's advantage is not a weight-fitting artefact.
+allow a genuine real-time evaluation in time. The blend-weight path and the RMSEs behind
+the intervals are estimated on targets from 2022Q1 onward (DECISIONS.md D22).
 
-Uncertainty bands shown on the site are ±1.28 × backtest RMSE of the blend at the
+Intervals shown on the site are ±1.28 × backtest RMSE of the blend (targets 2022Q1+) at the
 matching point in the release cycle (≈80% interval), linearly interpolated.
 
 ## Backtest results

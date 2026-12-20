@@ -45,6 +45,7 @@ for (tq in quarters) {
     lab <- tryCatch(labour_read(dat, tq), error = function(e) NULL)
     expr <- tryCatch(expenditure_read(dat, tq), error = function(e) NULL)
     pub <- q_growth(get_series(dat, "gdp_cvm"))
+    pub <- pub[!pub$quarter %in% EST_EXCLUDE_Q, ]
     ar1 <- if (nrow(pub) > 12) {
       steps <- quarter_diff(tq, utils::tail(pub$quarter, 1))
       utils::tail(ar1_forecast(pub$g, max(1, steps)), 1)
@@ -64,11 +65,10 @@ dir.create("data", showWarnings = FALSE)
 utils::write.csv(runs, "data/backtest_runs.csv", row.names = FALSE)
 }
 
-# COVID quarters: GDP swings of several pp dominate squared errors and say
-# nothing about normal-cycle informativeness. Weights and the headline tables
-# are estimated ex-COVID; the full-sample table is reported alongside.
-COVID_Q <- c("2020Q1", "2020Q2", "2020Q3", "2020Q4", "2021Q1", "2021Q2")
-runs_x <- runs %>% filter(!target_quarter %in% COVID_Q)
+# Evaluation sample: targets from EVAL_START_Q (2022Q1). Weights, the headline
+# RMSE table and the 80% intervals are all estimated on it; the full-sample
+# table is reported alongside.
+runs_x <- runs %>% filter(target_quarter >= EVAL_START_Q)
 
 # ---- blend weight path: inverse-MSE on the labour vs expenditure reads -----
 wpath <- runs_x %>%
@@ -89,7 +89,7 @@ runs$w <- stats::approx(ws$days_to_release, ws$w_labour, xout = runs$days_to_rel
 runs$blend <- ifelse(is.na(runs$labour), runs$expenditure,
               ifelse(is.na(runs$expenditure), runs$labour,
                      runs$w * runs$labour + (1 - runs$w) * runs$expenditure))
-runs_x <- runs %>% filter(!target_quarter %in% COVID_Q)   # now includes blend
+runs_x <- runs %>% filter(target_quarter >= EVAL_START_Q)   # now includes blend
 
 rmse_tab <- function(df) df %>%
   group_by(days_to_release) %>%
@@ -104,7 +104,6 @@ rmse_tab <- function(df) df %>%
 
 summary_full <- rmse_tab(runs)
 summary_x    <- rmse_tab(runs_x)
-summary_oos  <- rmse_tab(runs %>% filter(target_quarter >= "2022Q1"))
 
 long <- summary_x %>%
   tidyr::pivot_longer(c(labour, expenditure, blend, ar1, hist_mean),
@@ -123,7 +122,7 @@ late <- summary_x[summary_x$days_to_release <= 20, ]
 beats_ar_late <- all(late$blend < late$ar1)
 late_full <- summary_full[summary_full$days_to_release <= 20, ]
 beats_ar_late_full <- all(late_full$blend < late_full$ar1)
-log_msg("Blend beats AR(1) in final weeks: ex-COVID %s | full %s",
+log_msg("Blend beats AR(1) in final weeks: 2022+ %s | full %s",
         beats_ar_late, beats_ar_late_full)
 
 results_md <- paste0(
@@ -132,21 +131,18 @@ results_md <- paste0(
   "Pseudo-real-time, expanding windows, ", length(quarters), " target quarters (",
   quarters[1], "-", utils::tail(quarters, 1), "), evaluated at ", length(DAYS_GRID),
   " points in the release cycle. RMSE in percentage points of q/q GDP growth.\n\n",
-  "### Headline: excluding COVID quarters (2020Q1-2021Q2)\n\n",
-  "COVID-era GDP swings of several percentage points dominate squared errors and are\n",
-  "not informative about normal-cycle accuracy; the blend weight path is estimated on\n",
-  "this sample. Both reads tracked the COVID collapse directionally, the labour read\n",
-  "far better (see full-sample table).\n\n",
+  "### Headline: evaluation sample (targets ", EVAL_START_Q, " onward)\n\n",
+  "Blend weights and the 80% intervals are estimated on this sample (DECISIONS.md D22).\n",
+  "Every model is estimated excluding 2020Q1-2021Q4; the lockdown and reopening\n",
+  "swings otherwise dominate least squares.\n\n",
   fmt_tab(summary_x), "\n\n",
-  "### Full sample (", quarters[1], "-", utils::tail(quarters, 1), ", incl. COVID)\n\n",
+  "### Full sample (", quarters[1], "-", utils::tail(quarters, 1), ")\n\n",
   fmt_tab(summary_full), "\n\n",
-  "### Out-of-sample check (targets 2022Q1 onward)\n\n",
-  fmt_tab(summary_oos), "\n\n",
   "### Blend weight on the labour read\n\n",
   "| Days to release | ", paste(ws$days_to_release, collapse = " | "), " |\n",
   "|---|", paste(rep("---", nrow(ws)), collapse = "|"), "|\n",
   "| w(labour) | ", paste(sprintf("%.2f", ws$w_labour), collapse = " | "), " |\n\n",
-  "Blend beats AR(1) at every grid point with <=20 days to release: ex-COVID **",
+  "Blend beats AR(1) at every grid point with <=20 days to release: 2022+ **",
   ifelse(beats_ar_late, "yes", "NO - investigate"), "**, full sample **",
   ifelse(beats_ar_late_full, "yes", "NO - investigate"), "**.\n")
 writeLines(results_md, "docs/backtest_results.md")

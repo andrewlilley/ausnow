@@ -80,6 +80,7 @@ ar_fill_months <- function(df, through_quarter) {
   last <- max(df$date)
   if (last >= as.Date(format(end_date, "%Y-%m-01"))) return(df)
   g <- diff(log(pmax(df$value, 1e-9)))
+  g <- g[!quarter_label(df$date[-1]) %in% EST_EXCLUDE_Q]
   g <- utils::tail(g, 60)
   phi <- 0; mu <- mean(g)
   if (length(g) >= 12) {

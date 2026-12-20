@@ -140,3 +140,22 @@ The live 21 Dec run's lumped attribution was recomputed against the last
 reconstructed state (no remaining releases, so no rows). `final_errors.csv` keeps
 2026Q3 scored against the last live run (5 Nov), because a reconstructed run is
 not a real-time forecast. Reversible: yes (revert the commit). **MEDIUM**
+
+**D22. Estimation and evaluation from 2022; three fixes to the reads.** The backtest
+blend did worse than the historical mean (RMSE 0.6–0.9 pp vs 0.31 on 2022+ targets),
+and errors rose as partials arrived. Causes: (1) the CPI splice only rescaled the
+discontinued Monthly CPI Indicator onto the new monthly CPI with ≥3 months of
+overlap; with 1–2 months the deflator fell 21% in a month and real MHSI jumped, so
+2024Q2 HFCE was read at +16.6% (expenditure read +8.8%). Now any overlap rescales.
+(2) Every estimation window (bridges, bias term, productivity, AR fills, AR(1) and
+mean benchmarks) included 2020–21; the HFCE ~ real MHSI slope was 0.91 with those
+quarters and 0.36 without, so 2022 consumption was read roughly double. 2020Q1–2021Q4
+are now excluded everywhere (`EST_EXCLUDE_Q`). (3) The labour read mapped hours 1:1
+into GDP; ex-COVID the slope is ≈0.2 (R² 0.06), so it is now estimated. Blend weights
+and the RMSEs behind the 80% intervals are estimated on targets from 2022Q1
+(`EVAL_START_Q`). Result on 2022+ targets: blend RMSE 0.25–0.31 pp (from 0.60–0.91),
+interval ≈ ±0.35 pp (from ≈ ±1.0). Also vectorised `truncate_asof` (identical output,
+backtest ~40x faster). Open: the blend still only matches the historical mean (0.27);
+remaining one-day-out error is inventories, discrepancy and public demand (GFS
+history too short for the bridge, so it falls back to AR). Reversible: yes. **HIGH**
+

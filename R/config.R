@@ -84,6 +84,14 @@ INDICATORS <- list(
   )
 )
 
+# Estimation sample. Quarters dropped from every estimation window (bridges,
+# bias term, productivity trend, AR fills, benchmarks): the 2020-21 lockdown and
+# reopening swings dominate least squares and distort slopes for normal times
+# (e.g. the HFCE ~ real MHSI slope is 0.91 with them, 0.36 without).
+EST_EXCLUDE_Q <- paste0(rep(2020:2021, each = 4), "Q", 1:4)
+# Backtest evaluation sample (blend weights, RMSE, 80% intervals) starts here.
+EVAL_START_Q <- "2022Q1"
+
 # Series used by the models, keyed for extraction from the fetched tables.
 SERIES <- list(
   gdp_cvm        = list(key = "natacc", id = "A2304402X"),

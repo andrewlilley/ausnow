@@ -41,13 +41,17 @@ truncate_asof <- function(data, asof) {
     if (is.null(df) || nrow(df) == 0) { out[key] <- list(df); next }
     if (key == "natacc") {
       # exact rule: quarter Q is available from its scheduled release date
-      rel <- as.Date(vapply(df$date, function(d)
+      ud <- unique(df$date)   # per unique date: ~100x faster than per row
+      rel_u <- as.Date(vapply(ud, function(d)
         as.character(gdp_release_date(quarter_label(d))), ""))
+      rel <- rel_u[match(df$date, ud)]
       out[[key]] <- df[rel <= asof, , drop = FALSE]
       next
     }
     period_end <- if ((INDICATORS[[key]]$freq %||% "M") == "Q") {
-      as.Date(vapply(df$date, function(d) as.character(quarter_end(quarter_label(d))), ""))
+      ud <- unique(df$date)
+      qe <- as.Date(vapply(ud, function(d) as.character(quarter_end(quarter_label(d))), ""))
+      qe[match(df$date, ud)]
     } else {
       fom <- as.Date(format(df$date, "%Y-%m-01"))
       as.Date(format(fom + 32, "%Y-%m-01")) - 1   # end of month
@@ -66,7 +70,7 @@ monthly_cpi_deflator <- function(data) {
   if (is.null(old)) return(new)
   if (is.null(new)) return(old)
   overlap <- merge(new, old, by = "date", suffixes = c("_new", "_old"))
-  if (nrow(overlap) >= 3) {
+  if (nrow(overlap) >= 1) {   # any overlap: a missed rescale is a ~21% level break
     ratio <- mean(overlap$value_new / overlap$value_old)
     old$value <- old$value * ratio
   }
@@ -129,7 +133,7 @@ build_qframe <- function(data, target_q) {
       last_q <- qg$quarter[nrow(qg)]
       while (last_q < target_q) {
         last_q <- shift_quarter(last_q, 1)
-        qg <- rbind(qg, data.frame(quarter = last_q, g = ar1_forecast(qg$g, 1)))
+        qg <- rbind(qg, data.frame(quarter = last_q, g = ar1_forecast(qg$g[!qg$quarter %in% EST_EXCLUDE_Q], 1)))
       }
     }
     qg
@@ -187,7 +191,7 @@ build_qframe <- function(data, target_q) {
       lq <- xinv$quarter[nrow(xinv)]
       while (lq < target_q) {
         lq <- shift_quarter(lq, 1)
-        xinv <- rbind(xinv, data.frame(quarter = lq, g = ar1_forecast(xinv$g, 1)))
+        xinv <- rbind(xinv, data.frame(quarter = lq, g = ar1_forecast(xinv$g[!xinv$quarter %in% EST_EXCLUDE_Q], 1)))
       }
     }
     add("x_busind_inv", xinv)
@@ -229,13 +233,19 @@ labour_read <- function(data, target_q) {
   h_target <- hq$growth[hq$quarter == target_q]
   if (length(h_target) == 0) return(NULL)
 
-  # productivity trend: rolling mean of (gdp growth - hours growth) over the
-  # last 20 published quarters
+  # GDP growth ~ a + b * hours growth, OLS over the last 60 published quarters
+  # ex-2020-21. Quarterly hours are noisy (sick leave, holidays, survey
+  # rotation), so b is well below 1 (~0.2); the old 1:1 mapping plus a
+  # productivity trend passed all of that noise into the GDP read.
   names(hq) <- c("quarter", "g_h")
   joint <- merge(stats::setNames(gdp_g, c("quarter", "g_gdp")), hq, by = "quarter")
   joint <- joint[order(joint$quarter), ]
-  resid <- joint$g_gdp - joint$g_h
-  prod_trend <- mean(utils::tail(resid[!is.na(resid)], 20))
+  joint <- joint[!joint$quarter %in% EST_EXCLUDE_Q & stats::complete.cases(joint), ]
+  joint <- utils::tail(joint, MAX_WINDOW_Q)
+  fit <- stats::lm(g_gdp ~ g_h, joint)
+  a <- stats::coef(fit)[[1]]; b <- stats::coef(fit)[[2]]
+  resid <- stats::residuals(fit)
+  prod_trend <- a   # intercept: GDP growth with zero hours growth
 
   # cyclical adjustment from NAB capacity utilisation when available: estimate
   # by OLS of the productivity residual on the change in cap util
@@ -257,8 +267,8 @@ labour_read <- function(data, target_q) {
     }
   }
 
-  list(estimate = h_target + prod_trend + adj,
-       hours_growth = h_target, prod_trend = prod_trend, nab_adjust = adj,
+  list(estimate = a + b * h_target + adj,
+       hours_growth = h_target, hours_beta = b, prod_trend = prod_trend, nab_adjust = adj,
        months_observed = months_obs)
 }
 
@@ -284,7 +294,8 @@ MAX_WINDOW_Q   <- 60
 bridge_predict <- function(qf, spec, target_q, last_published_q) {
   y <- spec$y
   if (!y %in% names(qf)) return(list(pred = 0, method = "none", n = 0))
-  est <- qf[qf$quarter <= last_published_q & !is.na(qf[[y]]), , drop = FALSE]
+  est <- qf[qf$quarter <= last_published_q & !is.na(qf[[y]]) &
+              !qf$quarter %in% EST_EXCLUDE_Q, , drop = FALSE]
   est <- utils::tail(est, MAX_WINDOW_Q)
   xs <- intersect(spec$x, names(qf))
   xs <- xs[vapply(xs, function(v) {
@@ -363,7 +374,7 @@ bottomup_bias <- function(qf, data, last_pub, nq = 12) {
   need <- c("g_gdp", "g_hfce", "g_dwell", "g_otc", "g_businv", "g_pubcons",
             "g_pubinv", "g_exports", "g_imports", "inv_c", "disc_c")
   if (!all(need %in% names(qf))) return(0)
-  est <- qf[qf$quarter <= last_pub, need]
+  est <- qf[qf$quarter <= last_pub & !qf$quarter %in% EST_EXCLUDE_Q, need]
   est <- utils::tail(est[stats::complete.cases(est), ], nq)
   if (nrow(est) < 4) return(0)
   gdpq <- stats::setNames(gdp$value, quarter_label(gdp$date))
