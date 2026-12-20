@@ -113,9 +113,7 @@ opposite directions and are invisible to capex and construction surveys. In the
 business-investment bridge, public investment enters at −0.20 (t = −2.6; R² 0.64 →
 0.70, 2015+ ex 2020–21); it is now included and, as GFS arrives the day before GDP,
 enters on release eve only. Using private-sector-only engineering and building
-construction made no difference. The NDIS hypothesis (government-funded services in
-card spending inflating household consumption) was rejected: public consumption
-enters the household-consumption bridge with a positive, insignificant coefficient.
+construction made no difference.
 
 **Inventories.** Business Indicators total inventories (SA, CVM) explains about
 half the variance of the national-accounts inventory contribution (R² 0.51,
