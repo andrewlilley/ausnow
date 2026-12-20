@@ -67,6 +67,7 @@ site_payload <- function(run_date, vintage) {
         dates = I(h$run_date), blend = I(h$blend),
         labour = I(h$labour_read), expenditure = I(h$expenditure_read),
         band = I(h$band), outcome = outcome,
+        reconstructed = I(as.logical(h$reconstructed %||% rep(FALSE, nrow(h))) %in% TRUE),
         release_date = format(gdp_release_date(tq)))
     }
   }

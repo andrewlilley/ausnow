@@ -121,3 +121,22 @@ no-in-quarter-data model fill in proportion to the unobserved share
 (x = fill + (months_observed/3) x (partial - fill)). A state-space filter would be
 the textbook treatment; linear shrinkage keeps the system transparent. Verified by
 backtest re-run. **MEDIUM**
+
+**D20. Fail loudly when every fetch fails.** From 16 Nov 2026 `ubuntu-latest` moved
+to 26.04 and the cached R library (built for 24.04) stopped loading `xml2`, so every
+remote fetch failed. D16-style degradation substituted the previous vintage for each
+source, the diff found nothing, and five weeks of runs logged "no news" with exit 0.
+Fix: pin `ubuntu-24.04`, key the package cache on `ImageOS`, `loadNamespace()` every
+package at install, and stop the job when no remote source fetched. Partial
+staleness is now recorded as `no-news-degraded`. **HIGH**
+
+**D21. Backfill of the 16 Nov – 18 Dec 2026 gap.** `scripts/backfill_gap.R` replays
+each weekday from the 21 Dec vintage, cut back to the periods published by that day
+using the real release dates (`data/backfill/release_dates_2026-11_gap.csv`).
+Assumption: no revisions after first publication, except employment/UR, which come
+from the real LFS Table 1 vintages. Hours worked (not in Table 1) use the
+no-revisions cut. Rows carry `reconstructed = TRUE` and the site draws them dotted.
+The live 21 Dec run's lumped attribution was recomputed against the last
+reconstructed state (no remaining releases, so no rows). `final_errors.csv` keeps
+2026Q3 scored against the last live run (5 Nov), because a reconstructed run is
+not a real-time forecast. Reversible: yes (revert the commit). **MEDIUM**

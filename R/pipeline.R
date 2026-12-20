@@ -59,6 +59,7 @@ run_pipeline <- function() {
     if (!is.null(att$rows) && nrow(att$rows) > 0) {
       keep <- att$rows[abs(att$rows$impact_pp) >= 0.0005 |
                        att$rows$source_key == "natacc", , drop = FALSE]
+      if (nrow(keep) > 0) keep$reconstructed <- FALSE
       upsert_csv(PATHS$impacts, keep,
                  key_cols = c("run_date", "source_key", "target_quarter"))
     }

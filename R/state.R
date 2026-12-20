@@ -26,6 +26,10 @@ upsert_csv <- function(path, rows, key_cols) {
   if (file.exists(path)) {
     old <- utils::read.csv(path, colClasses = "character")
     rows_chr <- as.data.frame(lapply(rows, as.character))
+    # schema growth (e.g. the `reconstructed` flag): pad missing columns
+    for (cn in setdiff(names(rows_chr), names(old))) old[[cn]] <- rep(NA_character_, nrow(old))
+    for (cn in setdiff(names(old), names(rows_chr))) rows_chr[[cn]] <- rep(NA_character_, nrow(rows_chr))
+    rows_chr <- rows_chr[, names(old), drop = FALSE]
     key_old <- do.call(paste, c(old[key_cols], sep = "\r"))
     key_new <- do.call(paste, c(rows_chr[key_cols], sep = "\r"))
     merged <- rbind(old[!key_old %in% key_new, , drop = FALSE], rows_chr)
@@ -38,7 +42,9 @@ upsert_csv <- function(path, rows, key_cols) {
 }
 
 #' Record the nowcast history row for one run x target.
-history_row <- function(nc, run_date) {
+#' @param reconstructed TRUE for rows replayed after the fact (scripts/
+#'   backfill_gap.R) rather than computed by a live run on run_date.
+history_row <- function(nc, run_date, reconstructed = FALSE) {
   comp <- nc$exp_detail$components
   getc <- function(cn) {
     v <- comp$contribution[comp$component == cn]
@@ -61,7 +67,8 @@ history_row <- function(nc, run_date) {
     c_pubinv = getc("pubinv"), c_exports = getc("exports"),
     c_imports = getc("imports"), c_inventories = getc("inventories"),
     c_discrepancy = getc("discrepancy"),
-    bias_correction = round(nc$exp_detail$bias %||% NA_real_, 4)
+    bias_correction = round(nc$exp_detail$bias %||% NA_real_, 4),
+    reconstructed = reconstructed
   )
 }
 
