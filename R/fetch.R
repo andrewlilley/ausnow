@@ -37,9 +37,11 @@ fetch_source <- function(key, spec) {
   } else stop("unknown fetch type: ", f$type)
 }
 
-#' GFS cube: download the quarterly xlsx, locate the national public sector
-#' aggregates by header matching, return synthetic series GFS_PUBDEM (general
-#' government final consumption + public GFCF, current prices, $m).
+#' GFS cube: download the quarterly release xlsx and return Table 15's public
+#' sector measures (seasonally adjusted, chain volume): GFS_GGFCE (general
+#' government final consumption) and GFS_PUBGFCF (total public GFCF). These are
+#' the national-accounts public aggregates themselves, published the day before
+#' GDP (DECISIONS.md D26).
 fetch_gfs <- function(cat_string) {
   files <- readabs::get_available_files(cat_string)
   cand <- files[grepl("quarter", files$label, ignore.case = TRUE) |
@@ -51,43 +53,36 @@ fetch_gfs <- function(cat_string) {
   parse_gfs_cube(path)
 }
 
-#' Defensive GFS parser: scan sheets for a quarterly time-series layout with
-#' rows/cols matching "final consumption expenditure" and "gross fixed capital
-#' formation". ABS GFS Table 1 ("Key aggregates") has quarters in columns.
+#' Find the sheet with the public sector measures (Table 15 in current releases)
+#' by row labels, with quarters in a header row.
 parse_gfs_cube <- function(path) {
   sheets <- readxl::excel_sheets(path)
-  data_sheets <- sheets[grepl("Table|Data", sheets, ignore.case = TRUE)]
-  if (length(data_sheets) == 0) data_sheets <- sheets
-  for (sh in data_sheets) {
+  for (sh in sheets) {
     raw <- tryCatch(
       suppressMessages(readxl::read_excel(path, sheet = sh, col_names = FALSE,
                                           .name_repair = "minimal")),
       error = function(e) NULL)
     if (is.null(raw) || nrow(raw) < 5) next
     m <- as.matrix(raw)
-    # find a row whose cells parse as quarter labels (e.g. "Mar Qtr 2026",
-    # "Mar-2026", or Excel dates)
+    lab <- apply(m, 1, function(r) paste(stats::na.omit(r[1:2]), collapse = " "))
+    fce <- which(grepl("^\\s*General government final consumption expenditure", lab, ignore.case = TRUE))[1]
+    gfcf <- which(grepl("^\\s*Total public gross fixed capital formation", lab, ignore.case = TRUE))[1]
+    if (is.na(fce) || is.na(gfcf)) next
     date_row <- NA
     for (i in seq_len(min(nrow(m), 15))) {
       parsed <- parse_gfs_dates(m[i, ])
-      if (sum(!is.na(parsed)) >= 8) { date_row <- i; dates <- parsed; break }
+      if (sum(!is.na(parsed)) >= 4) { date_row <- i; dates <- parsed; break }
     }
     if (is.na(date_row)) next
-    lab <- apply(m, 1, function(r) paste(stats::na.omit(r[1:2]), collapse = " "))
-    fce_row  <- which(grepl("final consumption expenditure", lab, ignore.case = TRUE) &
-                      !grepl("\\bstate\\b|local", lab, ignore.case = TRUE))[1]
-    gfcf_row <- which(grepl("gross fixed capital formation", lab, ignore.case = TRUE) &
-                      !grepl("\\bstate\\b|local", lab, ignore.case = TRUE))[1]
-    if (is.na(fce_row) || is.na(gfcf_row)) next
-    num <- function(i) suppressWarnings(as.numeric(m[i, ]))
     ok <- !is.na(dates)
-    v <- num(fce_row)[ok] + num(gfcf_row)[ok]
-    d <- dates[ok]
-    keep <- !is.na(v)
-    if (sum(keep) < 8) next
-    return(data.frame(series_id = "GFS_PUBDEM",
-                      series = "GFS national public demand (FCE + GFCF, current prices)",
-                      date = d[keep], value = v[keep]))
+    num <- function(i) suppressWarnings(as.numeric(m[i, ok]))
+    out <- rbind(
+      data.frame(series_id = "GFS_GGFCE", series = "GFS: general government final consumption (SA, CVM)",
+                 date = dates[ok], value = num(fce)),
+      data.frame(series_id = "GFS_PUBGFCF", series = "GFS: total public GFCF (SA, CVM)",
+                 date = dates[ok], value = num(gfcf)))
+    out <- out[!is.na(out$value), ]
+    if (nrow(out) >= 8) return(out)
   }
   stop("GFS cube format not recognised: ", basename(path))
 }

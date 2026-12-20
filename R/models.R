@@ -53,6 +53,15 @@ truncate_asof <- function(data, asof) {
       out[[key]] <- df[rel <= asof, , drop = FALSE]
       next
     }
+    off <- INDICATORS[[key]]$gdp_offset_days
+    if (!is.null(off)) {
+      # released in GDP week: available `off` days relative to that quarter's GDP
+      ud <- unique(df$date)
+      av <- as.Date(vapply(ud, function(d)
+        as.character(gdp_release_date(quarter_label(d)) + off), ""))
+      out[[key]] <- df[av[match(df$date, ud)] <= asof, , drop = FALSE]
+      next
+    }
     period_end <- if ((INDICATORS[[key]]$freq %||% "M") == "Q") {
       ud <- unique(df$date)
       qe <- as.Date(vapply(ud, function(d) as.character(quarter_end(quarter_label(d))), ""))
@@ -177,7 +186,8 @@ build_qframe <- function(data, target_q) {
   add("x_capex_eqp",   q_growth_filled("capex_eqp"))
   add("x_bop_cred",    q_growth_filled("bop_credits"))
   add("x_bop_deb",     q_growth_filled("bop_debits"))
-  add("x_gfs",         q_growth_filled("gfs_pubdem"))
+  add("x_gfs_cons",    q_growth(get_series(data, "gfs_ggfce")))
+  add("x_gfs_inv",     q_growth(get_series(data, "gfs_pubgfcf")))
   add("x_vacancies",   q_growth_filled("vacancies_aus"))
 
   # inventories: second difference of business-indicators inventories, scaled
@@ -289,8 +299,8 @@ BRIDGES <- list(
   dwell       = list(y = "g_dwell",   x = c("x_approvals_l1", "x_constr_bldg")),
   otc         = list(y = "g_otc",     x = character(0)),
   businv      = list(y = "g_businv",  x = c("x_capex", "x_constr_eng", "x_nab_capu")),
-  pubcons     = list(y = "g_pubcons", x = c("x_gfs")),
-  pubinv      = list(y = "g_pubinv",  x = c("x_gfs")),
+  pubcons     = list(y = "g_pubcons", x = character(0), direct = "x_gfs_cons"),
+  pubinv      = list(y = "g_pubinv",  x = character(0), direct = "x_gfs_inv"),
   exports     = list(y = "g_exports", x = c("x_bop_cred", "x_trade_cred")),
   imports     = list(y = "g_imports", x = c("x_bop_deb", "x_trade_deb")),
   inventories = list(y = "inv_c",     x = c("x_busind_inv")),
@@ -304,6 +314,17 @@ MAX_WINDOW_Q   <- 60
 bridge_predict <- function(qf, spec, target_q, last_published_q) {
   y <- spec$y
   if (!y %in% names(qf)) return(list(pred = 0, method = "none", n = 0))
+  # direct measure: GFS Table 15 is the national-accounts public aggregate itself
+  if (!is.null(spec$direct) && spec$direct %in% names(qf)) {
+    xd <- qf[[spec$direct]][qf$quarter == target_q]
+    if (length(xd) == 1 && is.finite(xd)) return(list(pred = xd, method = "gfs (exact)", n = NA))
+  }
+  if (y == "disc_c" && DISC_METHOD != "ar1") {
+    h <- qf[qf$quarter <= last_published_q & !is.na(qf[[y]]) & in_est_sample(qf$quarter), y]
+    pred <- if (DISC_METHOD == "zero" || length(h) == 0) 0 else
+      DISC_SHRINK * mean(utils::tail(h, DISC_WINDOW))
+    return(list(pred = pred, method = paste("discrepancy:", DISC_METHOD), n = length(h)))
+  }
   est <- qf[qf$quarter <= last_published_q & !is.na(qf[[y]]) &
               in_est_sample(qf$quarter), , drop = FALSE]
   est <- utils::tail(est, MAX_WINDOW_Q)

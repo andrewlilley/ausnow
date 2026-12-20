@@ -65,7 +65,9 @@ negative); inventories and the statistical discrepancy enter directly as
 contributions. Because chain-volume components do not add exactly, a bias-correction
 constant (the mean bottom-up error over the last 12 published quarters, excluding
 2020–21) is added. All bridges are estimated on quarters from 2015Q1, excluding
-2020Q1–2021Q4.
+2020Q1–2021Q4. Public consumption and public investment are taken directly from
+GFS Table 15 once it is published (the day before GDP), and the statistical
+discrepancy is set to zero (DECISIONS.md D26).
 
 ### Read 3 — the RBA read (forecast anchor)
 

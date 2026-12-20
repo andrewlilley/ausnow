@@ -51,7 +51,8 @@ make_synthetic_vintage <- function(seed = 42, through = "2026-05-01") {
   d$cpi <- synth_series("A130393720C", "CPI monthly", "2024-04-01", "M", level0 = 140, drift = 0.0025, sd = 0.001)
   d$cpi_old <- synth_series("A128478317T", "CPI indicator", "2017-09-01", "M", level0 = 110, drift = 0.0025, sd = 0.001)
   d$vacancies <- q("A590698F", "Vacancies", 250, drift = 0, sd = 0.04)
-  d$gfs <- q("GFS_PUBDEM", "GFS public demand", 150000, drift = 0.006, sd = 0.008)
+  d$gfs <- rbind(q("GFS_GGFCE", "GFS GG final consumption", 120000, drift = 0.006, sd = 0.006),
+                 q("GFS_PUBGFCF", "GFS public GFCF", 30000, drift = 0.006, sd = 0.02))
   d$rba_credit <- synth_series("DSYNTH1", "Credit; Business; Seasonally adjusted",
                                "2002-01-01", "M", level0 = 1000, drift = 0.004, sd = 0.004)
   status <- do.call(rbind, lapply(names(d), function(k)

@@ -26,6 +26,15 @@ v <- load_vintage(vdir)
 # SMP forecasts: always use the full stored history (vintages before Dec 2026
 # predate the rba_smp source)
 v$data$rba_smp <- fetch_rba_smp(scrape = FALSE)
+# GFS Table 15 equals the national-accounts public consumption and public GFCF
+# (verified to the dollar for 2023Q3-2026Q3, D26), but each release carries only
+# 13 quarters. For history, use the national-accounts series; availability is
+# still the GFS release (GDP day minus one) via gdp_offset_days.
+gfs_from_na <- function(sk, id) {
+  s <- get_series(v$data, sk)
+  data.frame(series_id = id, series = id, date = s$date, value = s$value)
+}
+v$data$gfs <- rbind(gfs_from_na("pubcons_cvm", "GFS_GGFCE"), gfs_from_na("pubinv_cvm", "GFS_PUBGFCF"))
 log_msg("Backtest on vintage %s", vdir)
 
 DAYS_GRID <- c(150, 120, 90, 60, 45, 30, 20, 10, 5, 1)
@@ -48,6 +57,16 @@ for (tq in quarters) {
     lab <- tryCatch(labour_read(dat, tq), error = function(e) NULL)
     expr <- tryCatch(expenditure_read(dat, tq), error = function(e) NULL)
     rba <- tryCatch(rba_read(dat, tq), error = function(e) NULL)
+    # discrepancy alternatives (swap the contribution actually used)
+    disc_used <- NA_real_; d_alt <- c(zero = NA_real_, shrunk = NA_real_, ar1 = NA_real_)
+    if (!is.null(expr)) {
+      cmp <- expr$components
+      disc_used <- cmp$contribution[cmp$component == "discrepancy"]
+      qfx <- expr$qframe
+      h <- qfx$disc_c[qfx$quarter <= expr$last_published & !is.na(qfx$disc_c) & in_est_sample(qfx$quarter)]
+      d_alt <- c(zero = 0, shrunk = if (length(h)) DISC_SHRINK * mean(utils::tail(h, DISC_WINDOW)) else 0,
+                 ar1 = utils::tail(ar1_forecast(h, max(1, quarter_diff(tq, expr$last_published))), 1))
+    }
     pub <- q_growth(get_series(dat, "gdp_cvm"))
     pub <- pub[in_est_sample(pub$quarter), ]
     ar1 <- if (nrow(pub) > 12) {
@@ -61,6 +80,9 @@ for (tq in quarters) {
       labour = lab$estimate %||% NA_real_,
       expenditure = expr$estimate %||% NA_real_,
       rba = rba$estimate %||% NA_real_,
+      exp_disc_zero = (expr$estimate %||% NA_real_) - disc_used + d_alt[["zero"]],
+      exp_disc_shrunk = (expr$estimate %||% NA_real_) - disc_used + d_alt[["shrunk"]],
+      exp_disc_ar1 = (expr$estimate %||% NA_real_) - disc_used + d_alt[["ar1"]],
       ar1 = ar1, hist_mean = hmean)
   }
   log_msg("  %s done", tq)

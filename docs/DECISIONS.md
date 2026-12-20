@@ -193,3 +193,21 @@ release dates, so a release can land a few days early or late), and rows are fla
 reconstructed except the live 21 Dec run. The Q4 path now runs 0.47 → 0.43, against
 0.84 → 0.07 under the old models. Reversible: yes. **MEDIUM**
 
+**D26. Public demand from GFS Table 15; release-week timing; discrepancy split.**
+GFS Table 15 (general government final consumption; total public GFCF; SA, CVM)
+equals the national-accounts public consumption and public GFCF to the dollar
+(checked 2023Q3–2026Q3) and is published the day before GDP. The parser now reads
+those two rows (it had summed them and never had enough history to bridge), and
+pubcons/pubinv take the GFS growth directly when the target quarter is in it, else
+AR. BoP and GFS are timed at GDP day − 1 and Business Indicators at − 2
+(`gdp_offset_days`) instead of a fixed lag, which had BoP arriving after the cut
+in 2022Q1 and 2022Q4. The statistical discrepancy is now modelled separately
+(`DISC_METHOD`): zero, shrunk recent mean and AR(1) were within 0.02 pp of each
+other at every horizon, so zero. Result on 2022+ targets: public and trade errors
+on release eve are now ~0, but the expenditure read's RMSE there rose from 0.34
+to 0.50, because the old public-demand errors had been offsetting the HFCE and
+inventory misses (corr −0.64 since 2023). Blend unchanged at 0.195–0.223. The
+remaining release-eve error is HFCE (MHSI coverage), inventories and the
+discrepancy. Backtest history for GFS uses the national-accounts series it
+equals. Reversible: yes. **MEDIUM**
+

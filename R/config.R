@@ -45,12 +45,12 @@ INDICATORS <- list(
   busind = list(
     label = "Business Indicators (inventories), ABS 5676.0",
     fetch = list(type = "abs_ts", cat_no = "5676.0", tables = "1"),
-    freq = "Q", pub_lag_days = 61, component = "inventories"
+    freq = "Q", pub_lag_days = 61, gdp_offset_days = -2, component = "inventories"
   ),
   bop = list(
     label = "Balance of Payments, ABS 5302.0",
     fetch = list(type = "abs_ts", cat_no = "5302.0", tables = "5"),
-    freq = "Q", pub_lag_days = 62, component = "trade"
+    freq = "Q", pub_lag_days = 62, gdp_offset_days = -1, component = "trade"
   ),
   cpi = list(
     label = "Monthly CPI, ABS 6401.0",
@@ -70,7 +70,7 @@ INDICATORS <- list(
   gfs = list(
     label = "Government Finance Statistics, ABS 5519.0.55.001",
     fetch = list(type = "abs_cube", cat_string = "government-finance-statistics-australia"),
-    freq = "Q", pub_lag_days = 62, component = "public"
+    freq = "Q", pub_lag_days = 62, gdp_offset_days = -1, component = "public"
   ),
   rba_credit = list(
     label = "RBA credit aggregates (D2)",
@@ -101,6 +101,12 @@ in_est_sample <- function(q) q >= EST_START_Q & !q %in% EST_EXCLUDE_Q
 # Labour read: minimum slope of q/q GDP growth on q/q hours growth. The OLS
 # slope over the 60-quarter window is ~0.05; set by Andrew, Dec 2026 (D23).
 HOURS_BETA_MIN <- 0.16
+# Statistical discrepancy (GDP less GDP(E)): the expenditure partials cannot see
+# it, so it is modelled separately (D26): "shrunk_mean" = DISC_SHRINK x mean of the
+# last DISC_WINDOW published in-sample quarters; "zero"; or "ar1" (pre-D26).
+DISC_METHOD <- "zero"
+DISC_SHRINK <- 0.5
+DISC_WINDOW <- 8
 # Backtest evaluation sample (blend weights, RMSE, 80% intervals) starts here.
 EVAL_START_Q <- "2022Q1"
 
@@ -134,7 +140,8 @@ SERIES <- list(
   cpi_old_all    = list(key = "cpi_old", id = "A128478317T"),
   vacancies_aus  = list(key = "vacancies", id = "A590698F"),
   # synthetic ids produced by the GFS and NAB parsers
-  gfs_pubdem     = list(key = "gfs", id = "GFS_PUBDEM"),
+  gfs_ggfce      = list(key = "gfs", id = "GFS_GGFCE"),     # = national accounts public consumption
+  gfs_pubgfcf    = list(key = "gfs", id = "GFS_PUBGFCF"),   # = national accounts public GFCF
   nab_conditions = list(key = "nab", id = "NAB_CONDITIONS"),
   nab_caputil    = list(key = "nab", id = "NAB_CAPUTIL")
 )
