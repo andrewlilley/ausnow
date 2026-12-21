@@ -189,6 +189,15 @@ build_qframe <- function(data, target_q) {
   add("x_constr_bldg_priv", q_growth_filled("constr_bldg_priv"))
   add("x_capex",       q_growth_filled("capex_tot"))
   add("x_capex_eqp",   q_growth_filled("capex_eqp"))
+  # data-centre equipment (D39): change in IMT equipment capex as a percentage of
+  # last quarter's imports. Observed quarters only; never AR-filled.
+  imt <- get_series(data, "capex_imt_eqp"); imp <- get_series(data, "imports_cvm")
+  if (!is.null(imt) && !is.null(imp) && nrow(imt) > 1) {
+    imt <- imt[order(imt$date), ]; q <- quarter_label(imt$date)[-1]
+    impq <- stats::setNames(imp$value, quarter_label(imp$date))
+    xi <- data.frame(quarter = q, g = 100 * diff(imt$value) / as.numeric(impq[vapply(q, shift_quarter, "", n = -1)]))
+    add("x_imt", xi[!is.na(xi$g), ])
+  }
   add("x_bop_cred",    q_growth_filled("bop_credits"))
   add("x_bop_deb",     q_growth_filled("bop_debits"))
   add("x_gfs_cons",    q_growth(get_series(data, "gfs_ggfce")))
@@ -381,35 +390,48 @@ quarter_diff <- function(q2, q1) {
 }
 
 #' Bottom-up expenditure read for one target quarter.
-#' D34: when one half of an offsetting pair lands first, estimate the other half
-#' from it instead of leaving the other half on an AR fill. Business Indicators
-#' inventories (GDP day - 2) land before Balance of Payments (GDP day - 1).
-#' Imports go into stocks, so BoP debits for the target quarter are predicted
-#' from inventories (t = 3.6, R2 0.26 on 2015+ ex 2020-21) until BoP arrives.
-#' Expenditure-read RMSE two days out, 2022+: 0.66 without, 0.50 with.
-#' Tested and left out, because each made the read worse or no better:
-#' adding monthly goods trade to that regression (0.61); BoP credits on
-#' inventories (t = -0.9); GFS public investment on capex (R2 = 0.00, 0.67).
-#' Holding capex and inventories back until GFS and BoP are in scored 0.44, but
-#' the estimate then ignores a release, which Andrew ruled out (D34).
+#' Update framework (D34, D39): every release updates its own component and, in
+#' the same step, the expected value of an offsetting release that is not out yet.
+#' Nothing is held back. Balance of Payments (GDP day - 1) is the last to land, so
+#' until it does BoP debits for the target quarter are predicted from what is in:
+#'  - Business Indicators inventories (GDP day - 2): imports go into stocks. Slope
+#'    estimated by OLS on the estimation sample (t = 3.6).
+#'  - Data-centre equipment capex (GDP day - 3 to - 6): the gear is imported. Slope
+#'    fixed at DC_IMPORT_SHARE, from accounting; a fitted slope made things worse.
+#' Each `x` has the series that must be in for the target quarter (`trigger`) and
+#' optionally a fixed coefficient. Tested and left out: monthly goods trade and
+#' monthly capital-goods imports as predictors of BoP debits, BoP credits on
+#' inventories, GFS public investment on capex (R2 0.00), and holding early
+#' partials back (ruled out by Andrew: the estimate must use every release).
 ANTICIPATE <- list(
-  list(trigger = "busind_inv", missing = "bop_debits", y = "x_bop_deb", x = c("x_busind_inv"))
+  list(missing = "bop_debits", y = "x_bop_deb", x = list(
+    list(name = "x_busind_inv", trigger = "busind_inv"),
+    list(name = "x_imt", trigger = "capex_imt_eqp", fixed = DC_IMPORT_SHARE)))
 )
 anticipate_counterparts <- function(qf, data, target_q, last_published_q) {
   has_q <- function(sk) { s <- get_series(data, sk); !is.null(s) && any(quarter_label(s$date) == target_q) }
-  qf$anticipated <- ""
   for (a in ANTICIPATE) {
-    if (!has_q(a$trigger) || has_q(a$missing) || !all(c(a$y, a$x) %in% names(qf))) next
-    est <- qf[qf$quarter <= last_published_q & in_est_sample(qf$quarter), c(a$y, a$x)]
+    if (has_q(a$missing) || !a$y %in% names(qf)) next
+    xs <- Filter(function(x) x$name %in% names(qf) && has_q(x$trigger), a$x)
+    if (!length(xs)) next
+    nm <- vapply(xs, function(x) x$name, "")
+    est <- qf[qf$quarter <= last_published_q & in_est_sample(qf$quarter), c(a$y, nm)]
     est <- est[stats::complete.cases(est), ]
-    new <- qf[qf$quarter == target_q, a$x, drop = FALSE]
+    new <- qf[qf$quarter == target_q, nm, drop = FALSE]
     if (nrow(est) < MIN_BRIDGE_OBS || nrow(new) != 1 || anyNA(new)) next
-    fit <- stats::lm(stats::reformulate(a$x, a$y), est)
-    qf[qf$quarter == target_q, a$y] <- as.numeric(stats::predict(fit, new))
-    qf$anticipated[qf$quarter == target_q] <- paste(qf$anticipated[qf$quarter == target_q], a$y)
+    # fixed-coefficient terms enter as an offset; the rest (and the intercept) by OLS
+    off_est <- 0; off_new <- 0; free <- character(0)
+    for (x in xs) {
+      if (is.null(x$fixed)) { free <- c(free, x$name); next }
+      off_est <- off_est + x$fixed * est[[x$name]]; off_new <- off_new + x$fixed * new[[x$name]]
+    }
+    est$.y <- est[[a$y]] - off_est
+    fit <- stats::lm(stats::reformulate(if (length(free)) free else "1", ".y"), est)
+    qf[qf$quarter == target_q, a$y] <- as.numeric(stats::predict(fit, new)) + off_new
   }
   qf
 }
+
 expenditure_read <- function(data, target_q, qf = NULL) {
   gdp <- get_series(data, "gdp_cvm")
   if (is.null(gdp) || nrow(gdp) < 20) return(NULL)

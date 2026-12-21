@@ -313,3 +313,16 @@ fallback gave 65% to the expenditure read: 0.34 against 0.20). (b) The release
 impacts start from yesterday's data at today's weights, so a step in the weights
 went unreported and the table did not add up to the headline change; such steps
 now get their own row, "Re-weighting (no new data)". **LOW**
+
+**D39. Data-centre import offset.** Andrew's direction: releases must update the
+estimate as they arrive and estimate what the offsetting release will show. On
+capex day the missing piece is imports of data-centre equipment. Predicted BoP
+debits now include `DC_IMPORT_SHARE` (0.73, from Andrew's data-centre note of
+2 Dec 2026) times the change in IMT equipment capex, until BoP lands. Fixed, not
+fitted: a fitted slope (0.6, t 1.4) took the expenditure read two days out from
+0.50 to 0.64; the fixed share takes it to 0.44 and the blend from 0.210 to 0.197.
+Helps in 10 of 19 quarters, hurts in 9; the gain is in the large data-centre
+quarters. The reverse link (monthly capital-goods imports to investment and
+imports) was tested four ways and not adopted; see methodology.md, "Data
+centres". `ANTICIPATE` now takes several predictors per target, each with a
+trigger series and an optional fixed coefficient. **MEDIUM**

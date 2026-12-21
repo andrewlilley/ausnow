@@ -22,6 +22,7 @@
   .tagline { color: var(--muted); margin-top: 4px; font-size: 14px; }
   .stamp { color: var(--faint); font-size: 12.5px; margin-top: 6px; }
   h2 { font-family: Georgia, serif; font-size: 19px; margin: 36px 0 10px; }
+  h3 { font-size: 15px; margin: 22px 0 6px; }
   .cards { display: flex; gap: 16px; flex-wrap: wrap; }
   .card { background: var(--card); border: 1px solid var(--rule); border-radius: 6px;
           padding: 18px 20px 14px; flex: 1 1 290px; min-width: 270px; }
@@ -161,6 +162,42 @@
     the average of GDP(E) and GDP(P) alone has been within about 0.06 pp of headline GDP since
     2022. Adding an income read that noisy would make the nowcast worse, not better, so it is
     parked.
+  </p>
+  <h3>Data centres</h3>
+  <p class="note">
+    <b>Why data centres need their own rule.</b> Data-centre equipment is almost all imported.
+    A dollar of it adds a dollar to business investment and takes most of that dollar back
+    through imports, so little is left for GDP. The two sides are published days apart: the
+    capex survey lands three to six days before GDP, the Balance of Payments the day before. A
+    model that books the investment and waits for the imports overshoots, then drops. In the
+    September quarter 2026, two days before the release, the expenditure read stood at 1.4%
+    against an outcome of 0.3%.
+  </p>
+  <p class="note">
+    <b>Forward link: capex to imports (in the model).</b> The capex survey reports equipment
+    spending by the information media and telecommunications industry, where the ABS books
+    data centres. When that figure is in and the Balance of Payments is not, the nowcast
+    raises its estimate of imports by 73% of the change in that spending. The 73% is the import
+    share from a separate study of the national accounts; it is fixed, not fitted. The data
+    agree with it: since 2023 the spending passes into business investment about one for one
+    (slope 0.92), and into imports at about 0.6, but the import slope is too imprecise to use,
+    and a fitted version made the backtest worse (expenditure-read error two days out of 0.64 pp,
+    against 0.50 with no rule and 0.44 with the fixed share). With the rule, September's
+    reading two days out would have been 0.9%, not 1.4%. The gain is concentrated in the big
+    data-centre quarters: over 19 quarters the rule helps in 10 and hurts in 9. The share will
+    change as the boom matures and is revised by hand.
+  </p>
+  <p class="note">
+    <b>Reverse link: monthly imports to investment (tested, not used).</b> Monthly goods trade
+    reports capital-goods imports weeks before the capex survey, so in principle a jump in them
+    should raise the estimate of investment and of imports together, well before either is
+    published. Capital-goods imports do track both: each extra dollar goes with about a
+    dollar of business investment and a dollar of imports, so the net effect on GDP is close to
+    zero. But no version improved the real-time backtest. Using them to predict the capex
+    survey gained 0.01 pp and moved the biggest data-centre quarter the wrong way; using them to
+    predict imports made the mid-quarter error worse (0.44 pp against 0.42 at 45 days), because
+    monthly trade is in current prices, goods only, and a poor guide to the quarterly volume
+    of imports. So mid-quarter the nowcast does not react to capital-goods imports.
   </p>
 
   <footer>

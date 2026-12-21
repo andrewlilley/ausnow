@@ -163,6 +163,9 @@ SERIES <- list(
   constr_bldg_priv = list(key = "construction", id = "A405112A"),
   capex_tot      = list(key = "capex", id = "A124797537K"),
   capex_eqp      = list(key = "capex", id = "A124797536J"),
+  # equipment capex of the information media and telecommunications industry: the
+  # data-centre proxy (D39)
+  capex_imt_eqp  = list(key = "capex", id = "A3515938T"),
   busind_inv     = list(key = "busind", id = "A3538852F"),
   bop_credits    = list(key = "bop", id = "A3535542V"),
   bop_debits     = list(key = "bop", id = "A3535543W"),
@@ -217,3 +220,9 @@ PATHS <- list(
   backtest = "data/backtest_summary.csv",
   weights  = "data/blend_weights.csv"
 )
+
+# Share of data-centre equipment spending that is imported (D39). From the
+# data-centre note of 2 December 2026: 73% of the past year's rise in data-centre
+# spending leaked out as imports. Fixed, not estimated: a fitted slope (0.6, t 1.4)
+# made the backtest worse. Revise when the note is revised.
+DC_IMPORT_SHARE <- 0.73

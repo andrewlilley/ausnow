@@ -99,10 +99,11 @@ their backtest inverse mean-squared errors (targets 2022Q1+). Release eve (the d
 its own rule (D33): labour 15%, RBA 20%, production 40%, expenditure 25%. If the
 production read is missing the rule is skipped and the ordinary weights apply.
 
-When Business Indicators inventories are in but Balance of Payments is not (one
-day, two days before GDP), BoP debits for the quarter are predicted from
-inventories, since imports go into stocks (D34). Every release updates the
-estimate; nothing is held back.
+Every release updates its own component and, in the same step, the expected value
+of an offsetting release that is not out yet; nothing is held back. Until Balance
+of Payments lands, BoP debits for the quarter are predicted from Business
+Indicators inventories (imports go into stocks, D34) and from data-centre
+equipment capex (the gear is imported, D39; see "Data centres").
 
 ### Read 4 — the production read (GDP(P), from two days out)
 
@@ -145,6 +146,46 @@ sample (0.37–0.39); imports add nothing. Last quarter's contribution enters at
 in-sample (leave-one-out RMSE 0.26), but in the real-time backtest it made the read
 worse, so it is not used. Farm stocks have no ABS partial; the national accounts'
 sector split of inventories is only published unadjusted.
+
+## Data centres
+
+Data-centre equipment is almost all imported: it adds to business investment and
+takes most of that back through imports. The two sides are published days apart
+(capex 3–6 days before GDP, Balance of Payments the day before), so a model that
+books the investment and waits for the imports overshoots and then drops. In
+2026Q3 the expenditure read stood at 1.43% two days out against 0.34%.
+
+**Forward link, capex to imports (in the model, D39).** `x_imt` is the change in
+equipment capex of the information media and telecommunications industry (ABS
+5625.0, series A3515938T) as a percentage of last quarter's imports. When it is in
+for the target quarter and BoP is not, `anticipate_counterparts` adds
+`DC_IMPORT_SHARE` × `x_imt` to predicted BoP debits. `DC_IMPORT_SHARE` = 0.73 is
+the import share from the data-centre note of 2 December 2026; it is fixed.
+Contributions to GDP growth, 2023Q1–2026Q3: business investment on IMT equipment
+0.92 (t 7.5); imports on IMT equipment 0.61 (t 1.4); net 0.31. Expenditure read
+two days out, 2022+: no rule 0.50, fitted slope 0.64, half-fitted 0.52, fixed
+share 0.44 (10 quarters better, 9 worse). Five days out 0.50 against 0.48: no
+gain, because under the timing rule capex is rarely in by then. Blend two days
+out 0.210 to 0.197.
+
+**Reverse link, monthly capital-goods imports to investment (tested, not used).**
+Capital-goods imports (ABS 5368.0, A2718612W) arrive weeks before capex. As
+contributions to GDP growth they go with business investment (0.85–0.98, t 2.9)
+and imports (1.1, t 2.0–2.8); net effect on GDP about zero. Real-time tests of
+the expenditure read, 2022+ (45 days / 2 days out; current 0.421 / 0.502 before
+the forward link):
+
+| Variant | 45 days | 2 days |
+|---|---|---|
+| Predict capex from capital-goods imports | 0.410 | 0.503 |
+| Predict BoP debits from capital-goods imports | 0.441 | 0.439 |
+| Both | 0.430 | 0.439 |
+| Implied IMT equipment with the 0.73 offset | 0.436 | 0.438 |
+
+Predicting capex gains 0.01 but moves 2026Q3 the wrong way (0.77 against 0.69,
+outcome 0.34); every version that touches imports mid-quarter is worse, because
+monthly trade is nominal, goods only, and a poor guide to quarterly import
+volumes. None adopted.
 
 ## Why there is no income read (GDP(I))
 
