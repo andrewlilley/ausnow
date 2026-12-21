@@ -102,6 +102,25 @@ q_growth <- function(df) {
              g = 100 * (df$value[-1] / df$value[-nrow(df)] - 1))
 }
 
+#' Quarterly growth of a monthly series, AR-filled through target_q, with the
+#' ragged-edge shrinkage of DECISIONS.md D19: with only 1-2 months of the target
+#' quarter observed, the AR month-fill propagates single-month noise into the
+#' quarterly aggregate while the slopes assume a full quarter, so the
+#' partial-quarter estimate is shrunk toward the no-in-quarter-data fill in
+#' proportion to the unobserved share.
+ragged_q_growth <- function(df, target_q) {
+  qg <- monthly_to_q_growth(ar_fill_months(df, target_q))
+  m_obs <- sum(quarter_label(df$date) == target_q & !is.na(df$value))
+  if (m_obs >= 1 && m_obs <= 2) {
+    df0 <- df[quarter_label(df$date) != target_q, , drop = FALSE]
+    qg0 <- monthly_to_q_growth(ar_fill_months(df0, target_q))
+    i <- qg$quarter == target_q; i0 <- qg0$quarter == target_q
+    if (any(i) && any(i0))
+      qg$growth[i] <- qg0$growth[i0] + (m_obs / 3) * (qg$growth[i] - qg0$growth[i0])
+  }
+  qg
+}
+
 #' Build the quarterly regression frame from a data vintage.
 #' target_q: monthly regressors are AR-filled through this quarter.
 build_qframe <- function(data, target_q) {
@@ -120,23 +139,7 @@ build_qframe <- function(data, target_q) {
         if (nrow(mm) >= 24) df <- data.frame(date = mm$date, value = mm$value / mm$value_cpi)
       }
     }
-    qg <- monthly_to_q_growth(ar_fill_months(df, target_q))
-    # Ragged-edge shrinkage (DECISIONS.md D19): with only 1-2 months of the
-    # target quarter observed, the AR month-fill propagates single-month noise
-    # into the quarterly aggregate while bridge betas assume a full quarter.
-    # Shrink the partial-quarter estimate toward the no-in-quarter-data fill in
-    # proportion to the unobserved share.
-    m_obs <- sum(quarter_label(df$date) == target_q & !is.na(df$value))
-    if (m_obs >= 1 && m_obs <= 2) {
-      df0 <- df[quarter_label(df$date) != target_q, , drop = FALSE]
-      qg0 <- monthly_to_q_growth(ar_fill_months(df0, target_q))
-      i <- qg$quarter == target_q; i0 <- qg0$quarter == target_q
-      if (any(i) && any(i0)) {
-        sh <- m_obs / 3
-        qg$growth[i] <- qg0$growth[i0] + sh * (qg$growth[i] - qg0$growth[i0])
-      }
-    }
-    qg
+    ragged_q_growth(df, target_q)
   }
   q_growth_filled <- function(skey) {
     df <- get_series(data, skey)
@@ -256,7 +259,7 @@ labour_read <- function(data, target_q) {
   if (is.null(hours) || nrow(gdp_g) < 12) return(NULL)
 
   months_obs <- sum(quarter_label(hours$date) == target_q)
-  hq <- monthly_to_q_growth(ar_fill_months(hours, target_q))
+  hq <- ragged_q_growth(hours, target_q)   # same ragged-edge rule as the bridges (D19)
   h_target <- hq$growth[hq$quarter == target_q]
   if (length(h_target) == 0) return(NULL)
 
@@ -308,7 +311,8 @@ labour_read <- function(data, target_q) {
 
 BRIDGES <- list(
   hfce        = list(y = "g_hfce",    x = c("x_mhsi_real", "x_nab_cond")),
-  dwell       = list(y = "g_dwell",   x = c("x_approvals_l1", "x_constr_bldg")),
+  # lagged building approvals dropped (D35): the bridge did better without them
+  dwell       = list(y = "g_dwell",   x = c("x_constr_bldg")),
   otc         = list(y = "g_otc",     x = character(0)),
   # x_gfs_inv: second-hand asset transfers between business and government move
   # business and public investment in opposite directions (D27); enters on
@@ -334,7 +338,10 @@ bridge_predict <- function(qf, spec, target_q, last_published_q) {
   # direct measure: GFS Table 15 is the national-accounts public aggregate itself
   if (!is.null(spec$direct) && spec$direct %in% names(qf)) {
     xd <- qf[[spec$direct]][qf$quarter == target_q]
-    if (length(xd) == 1 && is.finite(xd)) return(list(pred = xd, method = "gfs (exact)", n = NA))
+    if (length(xd) == 1 && is.finite(xd)) {
+      ant <- "anticipated" %in% names(qf) && grepl(spec$direct, qf$anticipated[qf$quarter == target_q], fixed = TRUE)
+      return(list(pred = xd, method = if (ant) "predicted" else "gfs (exact)", n = NA))
+    }
   }
   if (y == "disc_c" && DISC_METHOD != "ar1") {
     h <- qf[qf$quarter <= last_published_q & !is.na(qf[[y]]) & in_est_sample(qf$quarter), y]
@@ -377,22 +384,40 @@ quarter_diff <- function(q2, q1) {
 }
 
 #' Bottom-up expenditure read for one target quarter.
-#' D34: do not update a component on half its data. Two partials land a few days
-#' before the releases that offset them in GDP(E):
-#'  - Capex (about GDP day - 3 to - 6) before GFS public investment (GDP day - 1):
-#'    asset transfers between the public and private sectors show up in both (D29),
-#'    so capex alone overstates business investment.
-#'  - Business Indicators inventories (GDP day - 2) before Balance of Payments
-#'    (GDP day - 1): imports go into stocks, so inventories alone sit next to
-#'    AR-filled trade.
-#' In both windows the expenditure read got worse, not better (RMSE 0.57 two days
-#' out against 0.45 ten days out). Hold the target quarter's early partial back
-#' until its counterpart is in. The production read still uses Business Indicators
-#' sales from GDP day - 2.
-HOLD_UNTIL <- list(capex = "gfs", busind = "bop")
+#' D34: when one half of an offsetting pair lands first, estimate the other half
+#' from it instead of leaving the other half on an AR fill. Business Indicators
+#' inventories (GDP day - 2) land before Balance of Payments (GDP day - 1).
+#' Imports go into stocks, so BoP debits for the target quarter are predicted
+#' from inventories (t = 3.6, R2 0.26 on 2015+ ex 2020-21) until BoP arrives.
+#' Expenditure-read RMSE two days out, 2022+: 0.66 without, 0.50 with.
+#' Tested and left out, because each made the read worse or no better:
+#' adding monthly goods trade to that regression (0.61); BoP credits on
+#' inventories (t = -0.9); GFS public investment on capex (R2 = 0.00, 0.67).
+#' PARTIAL_MODE "ar" switches anticipation off; "hold" ignores capex and
+#' inventories until GFS and BoP are in (0.44 in the backtest, but the estimate
+#' then ignores a release, which Andrew ruled out).
+PARTIAL_MODE <- Sys.getenv("AUSNOW_PARTIAL_MODE", "anticipate")
+ANTICIPATE <- list(
+  list(trigger = "busind_inv", missing = "bop_debits", y = "x_bop_deb", x = c("x_busind_inv"))
+)
+anticipate_counterparts <- function(qf, data, target_q, last_published_q) {
+  has_q <- function(sk) { s <- get_series(data, sk); !is.null(s) && any(quarter_label(s$date) == target_q) }
+  qf$anticipated <- ""
+  for (a in ANTICIPATE) {
+    if (!has_q(a$trigger) || has_q(a$missing) || !all(c(a$y, a$x) %in% names(qf))) next
+    est <- qf[qf$quarter <= last_published_q & in_est_sample(qf$quarter), c(a$y, a$x)]
+    est <- est[stats::complete.cases(est), ]
+    new <- qf[qf$quarter == target_q, a$x, drop = FALSE]
+    if (nrow(est) < MIN_BRIDGE_OBS || nrow(new) != 1 || anyNA(new)) next
+    fit <- stats::lm(stats::reformulate(a$x, a$y), est)
+    qf[qf$quarter == target_q, a$y] <- as.numeric(stats::predict(fit, new))
+    qf$anticipated[qf$quarter == target_q] <- paste(qf$anticipated[qf$quarter == target_q], a$y)
+  }
+  qf
+}
 hold_partials_until_complete <- function(data, target_q) {
   has_q <- function(k) !is.null(data[[k]]) && any(quarter_label(data[[k]]$date) == target_q)
-  for (k in names(HOLD_UNTIL)) if (has_q(k) && !has_q(HOLD_UNTIL[[k]]))
+  for (k in c("capex", "busind")) if (has_q(k) && !has_q(c(capex = "gfs", busind = "bop")[[k]]))
     data[[k]] <- data[[k]][quarter_label(data[[k]]$date) < target_q, , drop = FALSE]
   data
 }
@@ -401,7 +426,10 @@ expenditure_read <- function(data, target_q, qf = NULL) {
   gdp <- get_series(data, "gdp_cvm")
   if (is.null(gdp) || nrow(gdp) < 20) return(NULL)
   last_pub <- quarter_label(max(gdp$date))
-  if (is.null(qf)) qf <- build_qframe(hold_partials_until_complete(data, target_q), target_q)
+  if (is.null(qf)) {
+    qf <- build_qframe(if (PARTIAL_MODE == "hold") hold_partials_until_complete(data, target_q) else data, target_q)
+    if (PARTIAL_MODE == "anticipate") qf <- anticipate_counterparts(qf, data, target_q, last_pub)
+  }
   if (!"x_approvals" %in% names(qf)) qf$x_approvals <- NA_real_
   qf$x_approvals_l1 <- c(NA, qf$x_approvals[-nrow(qf)])
   qf$inv_c_l1 <- if ("inv_c" %in% names(qf)) c(NA, qf$inv_c[-nrow(qf)]) else NA_real_
@@ -473,13 +501,11 @@ bottomup_bias <- function(qf, data, last_pub, nq = 12) {
 #' floored.
 blend_weights <- function(days_to_release, production_active = FALSE,
                           weights_path = PATHS$weights) {
-  if (days_to_release <= 1) {
-    w <- RELEASE_EVE_WEIGHTS
-    if (!production_active) {
-      w[["expenditure"]] <- w[["expenditure"]] + w[["production"]]; w[["production"]] <- 0
-    }
-    return(w[c("labour", "expenditure", "rba", "production")])
-  }
+  # Release-eve rule (D33) only when the production read is there to take its 40%.
+  # Without it, fall through to the ordinary weights: giving its share to the
+  # expenditure read scored 0.34 in the backtest against 0.20.
+  if (days_to_release <= 1 && production_active)
+    return(RELEASE_EVE_WEIGHTS[c("labour", "expenditure", "rba", "production")])
   fl <- WEIGHT_FLOOR; cap <- WEIGHT_CAP
   pr <- EXP_WEIGHT_PRIOR[order(EXP_WEIGHT_PRIOR$days_to_release), ]
   we <- min(cap, max(fl, stats::approx(pr$days_to_release, pr$w_expenditure,

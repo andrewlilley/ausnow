@@ -43,7 +43,7 @@ growth:
 | Component | Bridge regressors |
 |---|---|
 | Household consumption | Monthly Household Spending Indicator (CPI-deflated), NAB conditions |
-| Dwelling investment | Building approvals (lagged one quarter), building work done |
+| Dwelling investment | Building work done |
 | Ownership transfer costs | AR(1) |
 | Business investment | Capex survey (CVM), engineering construction, NAB capacity utilisation |
 | Public consumption / investment | Government Finance Statistics (quarterly, lands the day before GDP) |
@@ -72,7 +72,7 @@ discrepancy is set to zero (DECISIONS.md D26).
 ### Read 3 — the RBA read (forecast anchor)
 
 The latest RBA Statement on Monetary Policy forecast of year-ended GDP growth for
-the four quarters starting with the target quarter (to target + 3), divided by
+the four quarters ending two quarters after the target (to target + 2; D37), divided by
 four. The SMP gives June and December points; quarters between are interpolated
 linearly. Realised quarters are not used to back out a remainder: the read is the
 RBA's view of growth over the coming year, which anchors the quarter before (and
@@ -96,13 +96,13 @@ Business Indicators sales are out, the production read is active and that weight
 is split equally between GDP(E) and GDP(P) (each at least 20%): headline GDP is the
 average of the three measures. Labour and RBA share the remainder in the ratio of
 their backtest inverse mean-squared errors (targets 2022Q1+). Release eve (the day before GDP) has
-its own rule (D33): labour 15%, RBA 20%, production 40%, expenditure 25% (65% to
-expenditure if the production read is missing).
+its own rule (D33): labour 15%, RBA 20%, production 40%, expenditure 25%. If the
+production read is missing the rule is skipped and the ordinary weights apply.
 
-Early partials are held until their counterpart lands (D34): the target quarter's
-capex is not used until GFS public investment is in, and Business Indicators
-inventories are not used until Balance of Payments is in. Each pair offsets in
-GDP(E), and updating on one half made the read worse in the days before release.
+When Business Indicators inventories are in but Balance of Payments is not (one
+day, two days before GDP), BoP debits for the quarter are predicted from
+inventories, since imports go into stocks (D34). Every release updates the
+estimate; nothing is held back.
 
 ### Read 4 — the production read (GDP(P), from two days out)
 

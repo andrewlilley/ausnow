@@ -10,6 +10,9 @@
 RBA_SMP_CSV <- "data/manual/rba/smp_gdp_year_ended.csv"
 RBA_SMP_LAG_DAYS <- 7   # forecast_date is the 1st of the SMP month; release ~first week
 RBA_SMP_PREFIX <- "RBA_GDP_YE_"
+# Year-ended forecast used: growth over the four quarters ending this many
+# quarters after the target (3 = the year that starts with the target quarter).
+RBA_YE_AHEAD_Q <- 2
 
 #' Fetch: stored SMP history plus the latest SMP scraped by readrba. A new SMP is
 #' appended to the stored file so the history persists in the repo.
@@ -54,7 +57,7 @@ rba_read <- function(data, target_q) {
   smp <- max(fd, na.rm = TRUE)
   pts <- df[which(fd == smp & !is.na(df$value)), c("date", "value")]
   if (nrow(pts) < 2) return(NULL)
-  end_q <- shift_quarter(target_q, 3)
+  end_q <- shift_quarter(target_q, RBA_YE_AHEAD_Q)
   idx <- function(q) as.integer(substr(q, 1, 4)) * 4L + as.integer(substr(q, 6, 6))
   x <- idx(quarter_label(pts$date)); o <- order(x)
   ye <- stats::approx(x[o], pts$value[o], xout = idx(end_q), rule = 2)$y

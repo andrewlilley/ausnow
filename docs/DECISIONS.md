@@ -270,18 +270,47 @@ production 40% / expenditure 25% gives 0.190 pp RMSE (0.177 since 2023), against
 under D30. If the production read is missing, expenditure takes 65%.
 
 
-**D34. Hold early partials until their counterpart lands.** A review of the
+**D34. Anticipate the counterpart of an early partial.** A review of the
 combination layer found the blend got worse two days before GDP (RMSE 0.238,
 against 0.209 at five days and 0.190 at one), a horizon the backtest grid had
-never scored. Cause: the expenditure read updated a component on half its data.
-Capex lands 3–6 days before GDP but the GFS public investment that offsets it in
-the business-investment bridge (D29) lands the day before; Business Indicators
-inventories land two days before, Balance of Payments the day before. The read's
-RMSE rose from 0.45 at ten days to 0.50 at five and 0.68 at two. Fix
-(`hold_partials_until_complete`): the target quarter's capex is held back until
-GFS is in, and its inventories until BoP is in. Expenditure read 0.46 at five and
-two days; blend 0.205 at five, 0.199 at two (19 quarters, 2022+; 10 better / 8
-worse at two days, so the gain is in the size of the misses, not their number).
-Day 2 added to the backtest grid. Side effect: the "what moved the estimate"
-table shows no move on capex or Business Indicators day for the expenditure
-read; their effect arrives with GFS and BoP. **MEDIUM**
+never scored. Cause: Business Indicators inventories land two days before GDP,
+Balance of Payments the day before, so for one day the expenditure read held
+actual inventories next to AR-filled imports and lost the offset between them
+(read RMSE 0.66). First fix was to hold inventories (and capex, which lands
+before the GFS that offsets it) until the counterpart arrived: read 0.44.
+Andrew ruled that out: the estimate must update on every release, and estimate
+what the missing half will look like. Now (`anticipate_counterparts`): when
+inventories are in and BoP is not, BoP debits for the target quarter are
+predicted from inventories by OLS (t = 3.6, R2 0.26). Read 0.50 at two days;
+blend 0.210 (0.199 at five days, 0.186 at one). Tested and left out because
+they made the read worse or no better: monthly goods trade in that regression
+(0.61), BoP credits on inventories (t = -0.9), GFS public investment on capex
+(R2 0.00; 0.67). So capex day still updates on capex alone (read 0.48 at five
+days against 0.43 at ten; 11 of 19 quarters have capex by then). Day 2 added
+to the backtest grid. `AUSNOW_PARTIAL_MODE=hold|ar` reproduces the
+alternatives. **MEDIUM**
+
+**D35. Dwelling bridge without lagged approvals.** Building work done only.
+Expenditure read better in 13-15 of 19 quarters at every horizon (0.446 to
+0.421 at 45 days); blend about 0.003 lower. Chosen after seeing the bridge lose
+to its own mean on the evaluation sample, so mildly selected. **LOW**
+
+**D36. Ragged-edge shrinkage on hours.** The D19 rule (shrink a partial quarter
+toward the no-data fill in proportion to the months missing) now applies to
+hours in the labour read as it does to the bridge regressors. Labour read at 90
+days 0.290 to 0.251; removes the spike when one month of hours is in. No blend
+gain on 2022+. **LOW**
+
+**D37. RBA read: year to target+2.** Andrew's call. The read is the SMP
+year-ended forecast for the four quarters ending two quarters after the target
+(was three, D24), divided by 4. RBA read 0.217 to 0.193-0.207; blend about 0.008
+lower before release eve. The horizon was chosen among four on the evaluation
+sample; all three nearer horizons beat target+3. The year now includes the
+quarter before the target. `RBA_YE_AHEAD_Q`. **MEDIUM**
+
+**D38. Fixes from the review.** (a) Release-eve rule applies only when the
+production read is active; without it the ordinary weights apply (the old
+fallback gave 65% to the expenditure read: 0.34 against 0.20). (b) The release
+impacts start from yesterday's data at today's weights, so a step in the weights
+went unreported and the table did not add up to the headline change; such steps
+now get their own row, "Re-weighting (no new data)". **LOW**

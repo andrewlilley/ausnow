@@ -106,7 +106,7 @@
     <b>labour read</b> (GDP growth regressed on hours worked, slope floored at 0.16), an
     <b>expenditure read</b> (bridge equations mapping ABS partials onto each GDP(E)
     component), an <b>RBA read</b> (a quarter of the latest Statement on Monetary
-    Policy forecast of year-ended GDP growth over the year starting with the target quarter)
+    Policy forecast of year-ended GDP growth for the year ending two quarters after the target quarter)
     and, from two days before release, a <b>production read</b> (GDP(P): industry value added
     bridged on Business Indicators sales, construction work done and other partials). Headline
     GDP is the average of the expenditure, production and income measures, so once the production
@@ -246,7 +246,7 @@ E("stamp").textContent = "Last updated " + DATA.generated + " · latest ABS prin
     E("evoNote").textContent = ci + (anyRec
       ? "Dotted segment and hollow diamonds: runs reconstructed after the fact with the current models. " +
         "Each day replays the data published by then (today's vintage cut back by publication date, no later " +
-        "revisions undone). Q4 2026 was fully replayed on 21 Dec 2026 after the model changes in DECISIONS.md D22–D25."
+        "revisions undone). Q4 2026 was fully replayed on 21 Dec 2026 after the model changes in DECISIONS.md D22–D38."
       : "");
     const series = [
       { name: "Labour read", type: "line", data: e.dates.map((d, i) => [d, e.labour[i]]),

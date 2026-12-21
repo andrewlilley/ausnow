@@ -133,7 +133,7 @@ WEIGHT_CAP   <- 0.45
 # Release eve (1 day before GDP) has its own rule, outside the floor and cap
 # (Andrew, D33): labour at most 15%, RBA at most 20%; the rest goes to the
 # national-accounts reads, split to minimise backtest error (production 40%,
-# expenditure 25%). If the production read is unavailable, expenditure takes 65%.
+# expenditure 25%). If the production read is unavailable the rule is skipped and the ordinary weights apply.
 RELEASE_EVE_WEIGHTS <- c(labour = 0.15, expenditure = 0.25, rba = 0.20, production = 0.40)   # every read's weight lies in [WEIGHT_FLOOR, WEIGHT_CAP] (D31)
 # Backtest evaluation sample (blend weights, RMSE, 80% intervals) starts here.
 EVAL_START_Q <- "2022Q1"

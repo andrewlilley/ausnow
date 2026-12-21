@@ -48,6 +48,13 @@ run_pipeline <- function() {
 
   record_final_errors(vintage$data, run_date)
 
+  # last recorded blend per target, read before this run's rows are written
+  last_blend <- list()
+  if (file.exists(PATHS$history)) {
+    h <- utils::read.csv(PATHS$history); h <- h[as.character(h$run_date) < format(run_date), ]
+    for (tq in targets) { x <- h[h$target_quarter == tq, ]; if (nrow(x)) last_blend[[tq]] <- x$blend[which.max(as.Date(x$run_date))] }
+  }
+
   for (tq in targets) {
     att <- tryCatch(attribute_releases(vintage, prev, releases, tq, run_date),
                     error = function(e) { log_msg("WARN attribution %s: %s", tq,
@@ -56,6 +63,7 @@ run_pipeline <- function() {
     if (is.null(nc)) { log_msg("WARN: no nowcast computable for %s", tq); next }
     upsert_csv(PATHS$history, history_row(nc, run_date),
                key_cols = c("run_date", "target_quarter"))
+    att$rows <- add_reweight_row(att, last_blend[[tq]], tq, run_date)
     if (!is.null(att$rows) && nrow(att$rows) > 0) {
       keep <- att$rows[abs(att$rows$impact_pp) >= 0.0005 |
                        att$rows$source_key == "natacc", , drop = FALSE]
@@ -78,4 +86,20 @@ run_pipeline <- function() {
   build_site(run_date, vintage)
   log_msg("Run complete.")
   invisible(0)
+}
+
+#' The release impacts start from yesterday's data at TODAY's weights. If the
+#' weights stepped since the last run (the release cycle moved on, or the model
+#' changed), that part of the move belonged to no release and went unreported, so
+#' the table did not add up to the change in the headline. Report it as its own row.
+add_reweight_row <- function(att, last_blend, tq, run_date) {
+  rows <- att$rows
+  if (is.null(rows) || !nrow(rows) || is.null(last_blend) || is.null(att$baseline)) return(rows)
+  gap <- att$baseline$blend - last_blend
+  if (!is.finite(gap) || abs(gap) < 0.0005) return(rows)
+  rw <- rows[1, ]
+  rw$release <- "Re-weighting (no new data)"; rw$source_key <- "reweight"; rw$kind <- "calendar"
+  rw$old_estimate <- round(last_blend, 4); rw$new_estimate <- round(att$baseline$blend, 4)
+  rw$impact_pp <- round(gap, 4); rw$component <- "all"
+  rbind(rw, rows)
 }

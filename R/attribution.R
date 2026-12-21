@@ -2,8 +2,9 @@
 #
 # Sequential method (GDPNow-style): start from the previous vintage, swap in
 # each changed source one at a time in publication order, recompute the full
-# nowcast after each swap. Impacts sum exactly to the total change between the
-# two vintages by construction.
+# nowcast after each swap. Impacts sum to the change from the previous vintage
+# at today's weights; any move from the weights themselves is reported by
+# add_reweight_row() in pipeline.R, so the table adds up to the headline change.
 
 #' @param new,prev vintage objects (list(data=...)); prev may be NULL.
 #' @param releases data.frame from detect_releases() (key, kind, ...).

@@ -1,5 +1,6 @@
 "key","ok","stale","note","latest"
 "approvals",TRUE,FALSE,"replayed by scripts/replay_quarter.R (DECISIONS.md D25)",2026-10-01
+"bisales",TRUE,FALSE,"replayed by scripts/replay_quarter.R (DECISIONS.md D25)",2026-09-01
 "bop",TRUE,FALSE,"replayed by scripts/replay_quarter.R (DECISIONS.md D25)",2026-09-01
 "busind",TRUE,FALSE,"replayed by scripts/replay_quarter.R (DECISIONS.md D25)",2026-09-01
 "capex",TRUE,FALSE,"replayed by scripts/replay_quarter.R (DECISIONS.md D25)",2026-09-01
@@ -7,6 +8,7 @@
 "cpi",TRUE,FALSE,"replayed by scripts/replay_quarter.R (DECISIONS.md D25)",2026-10-01
 "cpi_old",TRUE,FALSE,"replayed by scripts/replay_quarter.R (DECISIONS.md D25)",2025-09-01
 "gfs",TRUE,FALSE,"replayed by scripts/replay_quarter.R (DECISIONS.md D25)",2026-07-01
+"gva",TRUE,FALSE,"replayed by scripts/replay_quarter.R (DECISIONS.md D25)",2026-09-01
 "hours",TRUE,FALSE,"replayed by scripts/replay_quarter.R (DECISIONS.md D25)",2026-11-01
 "lfs",TRUE,FALSE,"replayed by scripts/replay_quarter.R (DECISIONS.md D25)",2026-11-01
 "mhsi",TRUE,FALSE,"replayed by scripts/replay_quarter.R (DECISIONS.md D25)",2026-10-01
