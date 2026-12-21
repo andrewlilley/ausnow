@@ -338,10 +338,7 @@ bridge_predict <- function(qf, spec, target_q, last_published_q) {
   # direct measure: GFS Table 15 is the national-accounts public aggregate itself
   if (!is.null(spec$direct) && spec$direct %in% names(qf)) {
     xd <- qf[[spec$direct]][qf$quarter == target_q]
-    if (length(xd) == 1 && is.finite(xd)) {
-      ant <- "anticipated" %in% names(qf) && grepl(spec$direct, qf$anticipated[qf$quarter == target_q], fixed = TRUE)
-      return(list(pred = xd, method = if (ant) "predicted" else "gfs (exact)", n = NA))
-    }
+    if (length(xd) == 1 && is.finite(xd)) return(list(pred = xd, method = "gfs (exact)", n = NA))
   }
   if (y == "disc_c" && DISC_METHOD != "ar1") {
     h <- qf[qf$quarter <= last_published_q & !is.na(qf[[y]]) & in_est_sample(qf$quarter), y]
@@ -393,10 +390,8 @@ quarter_diff <- function(q2, q1) {
 #' Tested and left out, because each made the read worse or no better:
 #' adding monthly goods trade to that regression (0.61); BoP credits on
 #' inventories (t = -0.9); GFS public investment on capex (R2 = 0.00, 0.67).
-#' PARTIAL_MODE "ar" switches anticipation off; "hold" ignores capex and
-#' inventories until GFS and BoP are in (0.44 in the backtest, but the estimate
-#' then ignores a release, which Andrew ruled out).
-PARTIAL_MODE <- Sys.getenv("AUSNOW_PARTIAL_MODE", "anticipate")
+#' Holding capex and inventories back until GFS and BoP are in scored 0.44, but
+#' the estimate then ignores a release, which Andrew ruled out (D34).
 ANTICIPATE <- list(
   list(trigger = "busind_inv", missing = "bop_debits", y = "x_bop_deb", x = c("x_busind_inv"))
 )
@@ -415,20 +410,12 @@ anticipate_counterparts <- function(qf, data, target_q, last_published_q) {
   }
   qf
 }
-hold_partials_until_complete <- function(data, target_q) {
-  has_q <- function(k) !is.null(data[[k]]) && any(quarter_label(data[[k]]$date) == target_q)
-  for (k in c("capex", "busind")) if (has_q(k) && !has_q(c(capex = "gfs", busind = "bop")[[k]]))
-    data[[k]] <- data[[k]][quarter_label(data[[k]]$date) < target_q, , drop = FALSE]
-  data
-}
-
 expenditure_read <- function(data, target_q, qf = NULL) {
   gdp <- get_series(data, "gdp_cvm")
   if (is.null(gdp) || nrow(gdp) < 20) return(NULL)
   last_pub <- quarter_label(max(gdp$date))
   if (is.null(qf)) {
-    qf <- build_qframe(if (PARTIAL_MODE == "hold") hold_partials_until_complete(data, target_q) else data, target_q)
-    if (PARTIAL_MODE == "anticipate") qf <- anticipate_counterparts(qf, data, target_q, last_pub)
+    qf <- anticipate_counterparts(build_qframe(data, target_q), data, target_q, last_pub)
   }
   if (!"x_approvals" %in% names(qf)) qf$x_approvals <- NA_real_
   qf$x_approvals_l1 <- c(NA, qf$x_approvals[-nrow(qf)])

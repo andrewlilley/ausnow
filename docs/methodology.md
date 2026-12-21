@@ -75,7 +75,7 @@ The latest RBA Statement on Monetary Policy forecast of year-ended GDP growth fo
 the four quarters ending two quarters after the target (to target + 2; D37), divided by
 four. The SMP gives June and December points; quarters between are interpolated
 linearly. Realised quarters are not used to back out a remainder: the read is the
-RBA's view of growth over the coming year, which anchors the quarter before (and
+RBA's view of growth over the year around the target quarter, which anchors the quarter before (and
 while) the partials arrive. History: readrba's bundled SMP forecasts from Nov 2018
 plus SMP tables collected Aug 2025 to Nov 2026, stored in
 `data/manual/rba/smp_gdp_year_ended.csv`; each run appends a new SMP scraped by

@@ -287,8 +287,7 @@ they made the read worse or no better: monthly goods trade in that regression
 (0.61), BoP credits on inventories (t = -0.9), GFS public investment on capex
 (R2 0.00; 0.67). So capex day still updates on capex alone (read 0.48 at five
 days against 0.43 at ten; 11 of 19 quarters have capex by then). Day 2 added
-to the backtest grid. `AUSNOW_PARTIAL_MODE=hold|ar` reproduces the
-alternatives. **MEDIUM**
+to the backtest grid. **MEDIUM**
 
 **D35. Dwelling bridge without lagged approvals.** Building work done only.
 Expenditure read better in 13-15 of 19 quarters at every horizon (0.446 to

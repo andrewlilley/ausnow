@@ -12,7 +12,7 @@ attribution table.
 
 Two semi-independent reads are blended: a **labour read** (hours worked × trend
 productivity — available within weeks of quarter end) and an **expenditure read**
-(bridge equations mapping ABS partials — household spending, approvals, capex, trade,
+(bridge equations mapping ABS partials — household spending, building work, capex, trade,
 inventories, BoP, GFS — onto each GDP(E) component, aggregated bottom-up). The blend
 weight slides from labour-heavy early in the cycle to expenditure-dominant by
 "partials week", on a path estimated by a 10-year pseudo-real-time backtest. Details:
