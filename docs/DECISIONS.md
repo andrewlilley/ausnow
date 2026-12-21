@@ -269,3 +269,19 @@ production 40% / expenditure 25% gives 0.190 pp RMSE (0.177 since 2023), against
 0.210 for an equal split, 0.235 for expenditure 40% / production 25%, and 0.193
 under D30. If the production read is missing, expenditure takes 65%.
 
+
+**D34. Hold early partials until their counterpart lands.** A review of the
+combination layer found the blend got worse two days before GDP (RMSE 0.238,
+against 0.209 at five days and 0.190 at one), a horizon the backtest grid had
+never scored. Cause: the expenditure read updated a component on half its data.
+Capex lands 3–6 days before GDP but the GFS public investment that offsets it in
+the business-investment bridge (D29) lands the day before; Business Indicators
+inventories land two days before, Balance of Payments the day before. The read's
+RMSE rose from 0.45 at ten days to 0.50 at five and 0.68 at two. Fix
+(`hold_partials_until_complete`): the target quarter's capex is held back until
+GFS is in, and its inventories until BoP is in. Expenditure read 0.46 at five and
+two days; blend 0.205 at five, 0.199 at two (19 quarters, 2022+; 10 better / 8
+worse at two days, so the gain is in the size of the misses, not their number).
+Day 2 added to the backtest grid. Side effect: the "what moved the estimate"
+table shows no move on capex or Business Indicators day for the expenditure
+read; their effect arrives with GFS and BoP. **MEDIUM**

@@ -99,6 +99,11 @@ their backtest inverse mean-squared errors (targets 2022Q1+). Release eve (the d
 its own rule (D33): labour 15%, RBA 20%, production 40%, expenditure 25% (65% to
 expenditure if the production read is missing).
 
+Early partials are held until their counterpart lands (D34): the target quarter's
+capex is not used until GFS public investment is in, and Business Indicators
+inventories are not used until Balance of Payments is in. Each pair offsets in
+GDP(E), and updating on one half made the read worse in the days before release.
+
 ### Read 4 — the production read (GDP(P), from two days out)
 
 Industry gross value added (chain volume, SA; 19 industries plus ownership of

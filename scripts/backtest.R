@@ -43,7 +43,7 @@ if (is.null(v$data$bisales))
   v$data$bisales <- read_abs_xlsx("data/backfill/abs_seed/5676004_BI_sales_CVM.xlsx")
 log_msg("Backtest on vintage %s", vdir)
 
-DAYS_GRID <- c(150, 120, 90, 60, 45, 30, 20, 10, 5, 1)
+DAYS_GRID <- c(150, 120, 90, 60, 45, 30, 20, 10, 5, 2, 1)  # 2 = Business Indicators in, BoP/GFS not (D34)
 gdp_g_all <- q_growth(get_series(v$data, "gdp_cvm"))
 quarters <- gdp_g_all$quarter[gdp_g_all$quarter >= "2016Q1"]
 log_msg("Targets: %s..%s (%d quarters) x %d cycle points",

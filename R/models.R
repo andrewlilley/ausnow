@@ -377,11 +377,31 @@ quarter_diff <- function(q2, q1) {
 }
 
 #' Bottom-up expenditure read for one target quarter.
+#' D34: do not update a component on half its data. Two partials land a few days
+#' before the releases that offset them in GDP(E):
+#'  - Capex (about GDP day - 3 to - 6) before GFS public investment (GDP day - 1):
+#'    asset transfers between the public and private sectors show up in both (D29),
+#'    so capex alone overstates business investment.
+#'  - Business Indicators inventories (GDP day - 2) before Balance of Payments
+#'    (GDP day - 1): imports go into stocks, so inventories alone sit next to
+#'    AR-filled trade.
+#' In both windows the expenditure read got worse, not better (RMSE 0.57 two days
+#' out against 0.45 ten days out). Hold the target quarter's early partial back
+#' until its counterpart is in. The production read still uses Business Indicators
+#' sales from GDP day - 2.
+HOLD_UNTIL <- list(capex = "gfs", busind = "bop")
+hold_partials_until_complete <- function(data, target_q) {
+  has_q <- function(k) !is.null(data[[k]]) && any(quarter_label(data[[k]]$date) == target_q)
+  for (k in names(HOLD_UNTIL)) if (has_q(k) && !has_q(HOLD_UNTIL[[k]]))
+    data[[k]] <- data[[k]][quarter_label(data[[k]]$date) < target_q, , drop = FALSE]
+  data
+}
+
 expenditure_read <- function(data, target_q, qf = NULL) {
   gdp <- get_series(data, "gdp_cvm")
   if (is.null(gdp) || nrow(gdp) < 20) return(NULL)
   last_pub <- quarter_label(max(gdp$date))
-  if (is.null(qf)) qf <- build_qframe(data, target_q)
+  if (is.null(qf)) qf <- build_qframe(hold_partials_until_complete(data, target_q), target_q)
   if (!"x_approvals" %in% names(qf)) qf$x_approvals <- NA_real_
   qf$x_approvals_l1 <- c(NA, qf$x_approvals[-nrow(qf)])
   qf$inv_c_l1 <- if ("inv_c" %in% names(qf)) c(NA, qf$inv_c[-nrow(qf)]) else NA_real_

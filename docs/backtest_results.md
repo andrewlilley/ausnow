@@ -1,6 +1,6 @@
 ## Backtest results
 
-Generated 2026-12-20 from vintage `2026-12-21`. Pseudo-real-time, expanding windows, 43 target quarters (2016Q1-2026Q3), evaluated at 10 points in the release cycle. RMSE in percentage points of q/q GDP growth.
+Generated 2026-12-20 from vintage `2026-12-21`. Pseudo-real-time, expanding windows, 43 target quarters (2016Q1-2026Q3), evaluated at 11 points in the release cycle. RMSE in percentage points of q/q GDP growth.
 
 ### Headline: evaluation sample (targets 2022Q1 onward)
 
@@ -18,7 +18,8 @@ swings otherwise dominate least squares.
 | 30 | 0.238 | 0.442 | 0.225 | 0.260 | **0.210** | 0.309 | 0.267 |
 | 20 | 0.238 | 0.440 | 0.217 | 0.260 | **0.204** | 0.309 | 0.267 |
 | 10 | 0.238 | 0.451 | 0.217 | 0.262 | **0.204** | 0.309 | 0.267 |
-| 5 | 0.238 | 0.504 | 0.217 | 0.267 | **0.209** | 0.309 | 0.267 |
+| 5 | 0.238 | 0.463 | 0.217 | 0.267 | **0.205** | 0.309 | 0.267 |
+| 2 | 0.238 | 0.461 | 0.217 | 0.223 | **0.199** | 0.309 | 0.267 |
 | 1 | 0.238 | 0.494 | 0.217 | 0.208 | **0.190** | 0.309 | 0.267 |
 
 *The production read enters the blend only from two days before release, once Business Indicators sales are out.
@@ -35,7 +36,8 @@ swings otherwise dominate least squares.
 | 30 | 1.235 | 1.533 | 1.587 | 1.499 | **1.347** | 1.677 | 1.672 |
 | 20 | 1.235 | 1.533 | 1.484 | 1.499 | **1.307** | 1.677 | 1.672 |
 | 10 | 1.235 | 1.534 | 1.484 | 1.499 | **1.307** | 1.677 | 1.672 |
-| 5 | 1.235 | 1.531 | 1.484 | 1.496 | **1.305** | 1.677 | 1.672 |
+| 5 | 1.235 | 1.526 | 1.484 | 1.496 | **1.305** | 1.677 | 1.672 |
+| 2 | 1.235 | 1.525 | 1.484 | 0.765 | **1.201** | 1.677 | 1.672 |
 | 1 | 1.235 | 1.673 | 1.484 | 0.705 | **1.115** | 1.677 | 1.672 |
 
 *The production read enters the blend only from two days before release, once Business Indicators sales are out.
