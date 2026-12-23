@@ -137,3 +137,4 @@
 "2026-12-18","no-news","no new data detected; state unchanged"
 "2026-12-21","ok","releases: rba_credit; stale: "
 "2026-12-22","no-news","no new data detected; state unchanged"
+"2026-12-23","no-news-degraded","no new data; 6 source(s) stale: natacc,gva,bisales,hours,lfs,cpi_old"
