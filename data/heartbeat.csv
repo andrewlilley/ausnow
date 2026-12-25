@@ -139,3 +139,4 @@
 "2026-12-22","no-news","no new data detected; state unchanged"
 "2026-12-23","no-news-degraded","no new data; 6 source(s) stale: natacc,gva,bisales,hours,lfs,cpi_old"
 "2026-12-24","no-news-degraded","no new data; 16 source(s) stale: natacc,gva,bisales,hours,lfs,mhsi,trade,approvals,construction,capex,busind,bop,cpi,cpi_old,vacancies,gfs"
+"2026-12-25","no-news-degraded","no new data; 16 source(s) stale: natacc,gva,bisales,hours,lfs,mhsi,trade,approvals,construction,capex,busind,bop,cpi,cpi_old,vacancies,gfs"
