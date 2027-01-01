@@ -1,0 +1,20 @@
+"key","ok","stale","note","latest"
+"natacc",FALSE,TRUE,"fetch failed, using previous vintage: R cannot access the ABS website. Please check your internet connection and security settings.",2026-09-01
+"gva",FALSE,TRUE,"fetch failed, using previous vintage: R cannot access the ABS website. Please check your internet connection and security settings.",2026-09-01
+"bisales",FALSE,TRUE,"fetch failed, using previous vintage: R cannot access the ABS website. Please check your internet connection and security settings.",2026-09-01
+"hours",FALSE,TRUE,"fetch failed, using previous vintage: R cannot access the ABS website. Please check your internet connection and security settings.",2026-11-01
+"lfs",FALSE,TRUE,"fetch failed, using previous vintage: R cannot access the ABS website. Please check your internet connection and security settings.",2026-11-01
+"mhsi",FALSE,TRUE,"fetch failed, using previous vintage: R cannot access the ABS website. Please check your internet connection and security settings.",2026-10-01
+"trade",FALSE,TRUE,"fetch failed, using previous vintage: R cannot access the ABS website. Please check your internet connection and security settings.",2026-10-01
+"approvals",FALSE,TRUE,"fetch failed, using previous vintage: R cannot access the ABS website. Please check your internet connection and security settings.",2026-10-01
+"construction",FALSE,TRUE,"fetch failed, using previous vintage: R cannot access the ABS website. Please check your internet connection and security settings.",2026-09-01
+"capex",FALSE,TRUE,"fetch failed, using previous vintage: R cannot access the ABS website. Please check your internet connection and security settings.",2026-09-01
+"busind",FALSE,TRUE,"fetch failed, using previous vintage: R cannot access the ABS website. Please check your internet connection and security settings.",2026-09-01
+"bop",FALSE,TRUE,"fetch failed, using previous vintage: R cannot access the ABS website. Please check your internet connection and security settings.",2026-09-01
+"cpi",FALSE,TRUE,"fetch failed, using previous vintage: R cannot access the ABS website. Please check your internet connection and security settings.",2026-10-01
+"cpi_old",FALSE,TRUE,"fetch failed, using previous vintage: R cannot access the ABS website. Please check your internet connection and security settings.",2025-09-01
+"vacancies",FALSE,TRUE,"fetch failed, using previous vintage: R cannot access the ABS website. Please check your internet connection and security settings.",2026-08-15
+"gfs",FALSE,TRUE,"fetch failed, using previous vintage: cannot open URL 'https://www.abs.gov.au/statistics/economy/government/government-finance-statistics-australia/latest-release'",2026-07-01
+"rba_credit",TRUE,FALSE,"",2026-11-30
+"rba_smp",TRUE,FALSE,"",2028-12-01
+"nab",TRUE,FALSE,"drop folder empty; model runs without NAB",NA
